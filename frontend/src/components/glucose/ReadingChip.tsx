@@ -1,0 +1,42 @@
+import { useGlucoseData } from "../../context/GlucoseDataContext";
+import {
+  STATUS_FILL,
+  STATUS_LABEL,
+  classify,
+  formatValue,
+  timeAgo,
+} from "../../lib/glucose";
+
+/** Compact latest-reading summary for the top bar. Never shows a value it doesn't have. */
+export function ReadingChip() {
+  const { latest, status, subjectId } = useGlucoseData();
+
+  if (subjectId === null) return null;
+
+  if (status === "loading" && !latest) {
+    return <span className="text-sm text-ink-3">Loading reading</span>;
+  }
+
+  if (status === "error") {
+    return <span className="text-sm text-low-ink">Readings unavailable</span>;
+  }
+
+  if (!latest) {
+    return <span className="text-sm text-ink-2">No reading yet</span>;
+  }
+
+  const s = classify(latest.value);
+  return (
+    <span
+      className="inline-flex items-center gap-2 text-sm"
+      title={`${STATUS_LABEL[s]}, recorded ${latest.at.toLocaleString()}`}>
+      <span className={`size-2.5 rounded-full ${STATUS_FILL[s]}`} aria-hidden />
+      <span className="font-semibold tabular text-ink">
+        {formatValue(latest.value)}
+      </span>
+      <span className="text-ink-2">mg/dL</span>
+      <span className="hidden text-ink-3 sm:inline">{timeAgo(latest.at)}</span>
+      <span className="sr-only">{STATUS_LABEL[s]}</span>
+    </span>
+  );
+}

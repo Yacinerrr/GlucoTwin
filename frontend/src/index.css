@@ -1,22 +1,111 @@
-@import url("https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Sora:wght@600;700&display=swap");
 @import "tailwindcss";
 
+/*
+ * GlucoTwin design tokens.
+ * The identity is built on the glucose target range (70-180 mg/dL):
+ * "range" green is both the brand colour and the in-range state, and the
+ * warning colours appear only when a value leaves the range.
+ */
+@theme {
+  --font-sans: "IBM Plex Sans", "IBM Plex Sans Arabic", ui-sans-serif,
+    system-ui, sans-serif;
+
+  --color-paper: #f5f6f3;
+  --color-surface: #ffffff;
+  --color-ink: #15222c;
+  --color-ink-2: #46535c;
+  --color-ink-3: #5c6870;
+  --color-mist: #dce2de;
+  --color-line: #e5e9e6;
+
+  --color-range: #1e7a5e;
+  --color-range-strong: #155c46;
+  --color-range-soft: #e3f0ea;
+  --color-high: #b5761a;
+  --color-high-ink: #8a5810;
+  --color-high-soft: #f6ecda;
+  --color-low: #c23e2b;
+  --color-low-ink: #a3321f;
+  --color-low-soft: #f8e3df;
+
+  --radius-control: 4px;
+  --radius-panel: 10px;
+
+  --text-reading: clamp(4rem, 3rem + 4vw, 6rem);
+  --text-reading--line-height: 0.95;
+
+  --ease-settle: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 @layer base {
-  * {
-    box-sizing: border-box;
+  html {
+    -webkit-text-size-adjust: 100%;
   }
 
   body {
     margin: 0;
     min-height: 100vh;
-    font-family: "Poppins", "Segoe UI", sans-serif;
-    color: #1f2a37;
-    background:
-      radial-gradient(circle at 10% 0%, #eef5ff 0, transparent 35%),
-      radial-gradient(circle at 100% 100%, #e8f8ef 0, transparent 32%), #f3f5f8;
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--color-ink);
+    background: var(--color-paper);
+    -webkit-font-smoothing: antialiased;
   }
 
   #root {
     min-height: 100vh;
   }
+
+  h1,
+  h2,
+  h3 {
+    line-height: 1.2;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--color-range-soft);
+  }
+
+  dialog::backdrop {
+    background: rgb(21 34 44 / 0.45);
+  }
+}
+
+@layer utilities {
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Number fields carry a unit suffix; the browser spinners would cover it. */
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
 }

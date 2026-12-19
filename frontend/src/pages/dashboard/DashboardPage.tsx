@@ -1,253 +1,495 @@
 import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { motion } from "motion/react";
 import {
-  MetabolicChart,
-  type MetabolicPoint,
-} from "../../components/charts/MetabolicChart";
-import { RiskAnalysisChart } from "../../components/charts/RiskAnalysisChart";
-import { ActionHub } from "../../components/dashboard/ActionHub";
-import { KpiSummaryCards } from "../../components/dashboard/KpiSummaryCards";
-import { PatientInsights } from "../../components/dashboard/PatientInsights";
+  ArrowDownRight,
+  ArrowRight,
+  ArrowUpRight,
+  Camera,
+  ChevronLeft,
+  Plus,
+  Syringe,
+} from "lucide-react";
 import { useAuth } from "../../context/Authcontext";
 import {
   useCurrentPatient,
   type PatientInfo,
 } from "../../context/CurrentPatientContext";
-import { doctorAPI, patientAPI } from "../../services/api";
+import { useGlucoseData, type Reading } from "../../context/GlucoseDataContext";
+import {
+  glucoseAPI,
+  insulinAPI,
+  type GlucoseForecastResponse,
+} from "../../services/api";
+import {
+  STATUS_LABEL,
+  STATUS_SOFT,
+  STATUS_TEXT,
+  classify,
+  firstName,
+  formatTime,
+  formatValue,
+  greeting,
+  parseServerDate,
+  timeAgo,
+  trendOf,
+  type Trend,
+} from "../../lib/glucose";
+import {
+  FORECAST_INPUT,
+  RISK_LABEL,
+  buildForecastRequest,
+  forecastPoints,
+  type ForecastPoint,
+} from "../../lib/forecast";
+import { RangeBand } from "../../components/glucose/RangeBand";
+import { GlucoseChart } from "../../components/glucose/GlucoseChart";
+import {
+  Button,
+  EmptyState,
+  LoadingBlock,
+  Notice,
+  PageHeader,
+  Panel,
+  Skeleton,
+} from "../../components/ui";
 
-interface PatientDashboard {
-  id: string;
-  name: string;
-  age: number;
-  condition: string;
-  currentGlucose: number;
-  glucoseTrendText: string;
-  riskWindowText: string;
-  riskPercent: number;
-  warningInsight: string;
-  successInsight: string;
-  metabolicData: MetabolicPoint[];
-}
+const TREND_COPY: Record<Trend, { label: string; icon: typeof ArrowRight }> = {
+  rising: { label: "Rising", icon: ArrowUpRight },
+  falling: { label: "Falling", icon: ArrowDownRight },
+  steady: { label: "Steady", icon: ArrowRight },
+};
 
-export function DashboardPage() {
-  const { user } = useAuth();
-  const { currentPatient, setCurrentPatient, patients } = useCurrentPatient();
-  const [loadedPatients, setLoadedPatients] = useState<PatientDashboard[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+/* ---------------- Current reading ---------------- */
 
-  // Load patients based on user role
-  useEffect(() => {
-    const loadPatients = async () => {
-      setIsLoading(true);
-      setError(null);
-      try {
-        if (!user) return;
+function ReadingHero() {
+  const { latest, readings, status, error, canLog, openLog } = useGlucoseData();
 
-        if (user.role === "doctor") {
-          // Doctor: fetch their patients
-          const backendPatients = await doctorAPI.getPatients();
-          const formattedPatients: PatientDashboard[] = backendPatients.map(
-            (p: {
-              id: number;
-              full_name: string;
-              age: number;
-              diabetes_type: string;
-            }) => ({
-              id: String(p.id),
-              name: p.full_name,
-              age: p.age || 0,
-              condition: p.diabetes_type || "Diabetes",
-              currentGlucose: 145.5,
-              glucoseTrendText: "Data loading...",
-              riskWindowText: "Data loading...",
-              riskPercent: 0,
-              warningInsight: "Glucose data will appear once available.",
-              successInsight: "Patient linked successfully.",
-              metabolicData: [{ time: "11:00", baseline: 120, projected: 120 }],
-            }),
-          );
-          setLoadedPatients(formattedPatients);
-        } else if (user.role === "patient") {
-          // Patient: show their own data
-          await patientAPI.getProfile();
-          const selfPatient: PatientDashboard = {
-            id: String(user.id),
-            name: user.full_name,
-            age: user.age || 0,
-            condition: user.diabetes_type || "Diabetes",
-            currentGlucose: 145.5,
-            glucoseTrendText: "Stable",
-            riskWindowText: "2h 15m",
-            riskPercent: 65,
-            warningInsight: "Your health data will appear here.",
-            successInsight: "Patient profile loaded successfully.",
-            metabolicData: [
-              { time: "11:00", baseline: 120, projected: 118 },
-              { time: "12:00", baseline: 130, projected: 124 },
-              { time: "13:00", baseline: 144, projected: 133 },
-              { time: "14:00", baseline: 128, projected: 137 },
-              { time: "15:00", baseline: 116, projected: 129 },
-              { time: "16:00", baseline: 110, projected: 119 },
-              { time: "17:00", baseline: 104, projected: 112 },
-            ],
-          };
-          setLoadedPatients([selfPatient]);
-          // Auto-select current patient for patients
-          // NOTE: this object does not match PatientInfo (no `email`, extra
-          // `patient`/`doctor_id`). Kept as-is at runtime; the cast only
-          // silences the type error. See CHANGES.md "remaining issues".
-          setCurrentPatient({
-            id: user.id,
-            full_name: user.full_name,
-            patient: null,
-            doctor_id: null,
-          } as unknown as PatientInfo);
-        }
-      } catch (err: unknown) {
-        const error =
-          err instanceof Error ? err.message : "Failed to load patient data";
-        console.error("Failed to load patients:", error);
-        setError("Failed to load patient data");
-      } finally {
-        setIsLoading(false);
-      }
-    };
+  if (status === "loading" && !latest) {
+    return (
+      <Panel>
+        <Skeleton className="h-5 w-40" />
+        <Skeleton className="mt-4 h-20 w-56" />
+        <Skeleton className="mt-6 h-3 w-full" />
+      </Panel>
+    );
+  }
 
-    loadPatients();
-  }, [user]);
+  if (status === "error") {
+    return (
+      <Panel>
+        <Notice tone="error">{error}</Notice>
+      </Panel>
+    );
+  }
 
-  const selectedPatient = useMemo(
-    () =>
-      loadedPatients.find(
-        (patient) => patient.id === String(currentPatient?.id),
-      ) ?? null,
-    [currentPatient?.id, loadedPatients],
-  );
+  if (!latest) {
+    return (
+      <Panel>
+        <p className="text-sm font-medium text-ink-2">Current reading</p>
+        <p className="mt-3 text-2xl font-semibold text-ink">No readings yet</p>
+        <p className="mt-2 max-w-lg text-ink-2">
+          {canLog
+            ? "Log a reading from your meter or sensor. Your chart, time in range and forecast all start from your readings."
+            : "This patient hasn't logged any readings yet."}
+        </p>
+        <RangeBand value={null} className="mt-6" />
+        {canLog && (
+          <Button onClick={openLog} icon={<Plus size={16} />} className="mt-6">
+            Log your first reading
+          </Button>
+        )}
+      </Panel>
+    );
+  }
 
-  // For patients, auto-display their own data; for doctors, require selection
-  const displayedPatient =
-    user?.role === "patient" && loadedPatients.length > 0
-      ? loadedPatients[0]
-      : selectedPatient;
+  const s = classify(latest.value);
+  const trend = trendOf(readings);
+  const TrendIcon = trend ? TREND_COPY[trend].icon : null;
 
   return (
-    <section className="grid gap-3.5">
-      <header className="px-0.5 py-1">
-        <p className="m-0 text-[10px] font-bold uppercase tracking-[0.13em] text-slate-500">
-          Digital Twin Insights
+    <Panel>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+        <p className="text-sm font-medium text-ink-2">Current reading</p>
+        <p className="text-sm text-ink-3">
+          {formatTime(latest.at)}, {timeAgo(latest.at)}
         </p>
-        <h1 className="mt-1 font-['Sora'] text-[1.75rem] font-bold tracking-tight text-slate-800">
-          {user?.role === "doctor"
-            ? "My Patients Monitor"
-            : "Patient Monitoring Dashboard"}
-        </h1>
-      </header>
+      </div>
 
-      <div className="grid grid-cols-1 gap-3.5 xl:grid-cols-[280px_1fr]">
-        <aside className="rounded-2xl border border-slate-200 bg-white p-3.5">
-          <h2 className="m-0 font-['Sora'] text-base font-bold text-slate-800">
-            {user?.role === "doctor" ? "My Patients" : "Profile"}
-          </h2>
-          <p className="mb-3 mt-1 text-sm text-slate-500">
-            {user?.role === "doctor"
-              ? "Your linked patients"
-              : "Your health profile"}
-          </p>
-
-          {isLoading && (
-            <div className="text-center py-4">
-              <p className="text-sm text-slate-500">Loading patients...</p>
-            </div>
-          )}
-
-          {error && (
-            <div className="mb-3 rounded-lg bg-red-50 p-2 text-xs text-red-600">
-              {error}
-            </div>
-          )}
-
-          <div className="grid gap-2">
-            {loadedPatients.map((patient) => {
-              const isActive = currentPatient?.id === parseInt(patient.id);
-
-              return (
-                <button
-                  key={patient.id}
-                  type="button"
-                  onClick={() => {
-                    const patientInfo = patients.find(
-                      (p) => p.id === parseInt(patient.id),
-                    );
-                    if (patientInfo) {
-                      setCurrentPatient(patientInfo);
-                    }
-                  }}
-                  className={[
-                    "rounded-xl border px-3 py-2.5 text-left transition",
-                    isActive
-                      ? "border-blue-300 bg-blue-50"
-                      : "border-slate-200 bg-slate-50 hover:border-slate-300 hover:bg-slate-100",
-                  ].join(" ")}>
-                  <p className="m-0 text-sm font-bold text-slate-800">
-                    {patient.name}
-                  </p>
-                  <p className="mt-0.5 text-xs text-slate-500">
-                    {patient.condition} · {patient.age}y
-                  </p>
-                </button>
-              );
-            })}
-          </div>
-        </aside>
-
-        <div className="grid gap-3.5">
-          {!displayedPatient ? (
-            <div className="grid min-h-60 place-items-center rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-center">
-              <div>
-                <h3 className="m-0 font-['Sora'] text-lg font-bold text-slate-700">
-                  No patient selected
-                </h3>
-                <p className="mt-2 text-sm text-slate-500">
-                  Choose one patient from the list to render charts and risk
-                  analysis.
-                </p>
-              </div>
-            </div>
-          ) : (
-            <>
-              <div className="rounded-2xl border border-slate-200 bg-white p-3.5">
-                <p className="m-0 text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400">
-                  Active patient
-                </p>
-                <h2 className="mt-1 font-['Sora'] text-xl font-bold text-slate-800">
-                  {displayedPatient.name}
-                </h2>
-                <p className="m-0 text-sm text-slate-500">
-                  {displayedPatient.condition}
-                </p>
-              </div>
-
-              <MetabolicChart data={displayedPatient.metabolicData} />
-
-              <section className="grid grid-cols-2 gap-3">
-                <KpiSummaryCards
-                  glucoseValue={displayedPatient.currentGlucose}
-                  glucoseTrendText={displayedPatient.glucoseTrendText}
-                  riskWindowText={displayedPatient.riskWindowText}
-                />
-                <RiskAnalysisChart risk={displayedPatient.riskPercent} />
-              </section>
-
-              <ActionHub />
-
-              <PatientInsights
-                warningInsight={displayedPatient.warningInsight}
-                successInsight={displayedPatient.successInsight}
-              />
-            </>
+      <div className="mt-3 flex flex-wrap items-end gap-x-5 gap-y-3">
+        <motion.p
+          key={latest.id}
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+          className="flex items-baseline gap-2">
+          <span className="text-reading font-semibold tracking-[-0.03em] tabular text-ink">
+            {formatValue(latest.value)}
+          </span>
+          <span className="text-lg text-ink-2">mg/dL</span>
+        </motion.p>
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          <span
+            className={`inline-flex min-h-8 items-center rounded-full px-3 text-sm font-medium ${STATUS_SOFT[s]} ${STATUS_TEXT[s]}`}>
+            {STATUS_LABEL[s]}
+          </span>
+          {trend && TrendIcon && (
+            <span className="inline-flex min-h-8 items-center gap-1 rounded-full border border-line px-3 text-sm text-ink-2">
+              <TrendIcon size={15} aria-hidden />
+              {TREND_COPY[trend].label}
+            </span>
           )}
         </div>
       </div>
-    </section>
+
+      <RangeBand value={latest.value} animate className="mt-6" />
+      <p className="mt-1 text-sm text-ink-3">Target range 70 to 180 mg/dL</p>
+    </Panel>
+  );
+}
+
+/* ---------------- History and forecast ---------------- */
+
+type ForecastState =
+  | { kind: "insufficient"; have: number }
+  | { kind: "loading" }
+  | { kind: "ready"; res: GlucoseForecastResponse; points: ForecastPoint[] }
+  | { kind: "error"; message: string };
+
+function useForecast(readings: Reading[], subjectId: number | null, isPatient: boolean) {
+  const [state, setState] = useState<ForecastState>({ kind: "insufficient", have: 0 });
+  const enough = readings.length >= FORECAST_INPUT;
+  const latestId = readings.length ? readings[readings.length - 1].id : null;
+
+  useEffect(() => {
+    if (!enough || subjectId === null) {
+      setState({ kind: "insufficient", have: readings.length });
+      return;
+    }
+    let cancelled = false;
+    (async () => {
+      setState({ kind: "loading" });
+      try {
+        const first = readings[readings.length - FORECAST_INPUT].at;
+        const days = Math.min(
+          90,
+          Math.max(1, Math.ceil((Date.now() - first.getTime()) / 864e5) + 1),
+        );
+        const doses = isPatient
+          ? await insulinAPI.getHistory(days)
+          : await insulinAPI.getPatientHistory(subjectId, days);
+        const req = buildForecastRequest(readings, doses);
+        if (!req) return;
+        const res = await glucoseAPI.predictGlucose(req);
+        if (!cancelled) {
+          setState({
+            kind: "ready",
+            res,
+            points: forecastPoints(readings[readings.length - 1].at, res),
+          });
+        }
+      } catch (err) {
+        console.error("Forecast failed:", err);
+        if (!cancelled) {
+          setState({
+            kind: "error",
+            message: "The forecast service didn't respond. Your readings are still shown.",
+          });
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // Re-run only when a new reading arrives or the patient changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [enough, latestId, subjectId, isPatient]);
+
+  return state;
+}
+
+function hoursLabel(h: number) {
+  const minutes = Math.round(h * 60);
+  if (minutes < 60) return `${minutes} min`;
+  const hh = Math.floor(minutes / 60);
+  const mm = minutes % 60;
+  return mm ? `${hh} h ${mm} min` : `${hh} h`;
+}
+
+function TrendPanel() {
+  const { readings, latest, status, subjectId, canLog } = useGlucoseData();
+  const forecast = useForecast(readings, subjectId, canLog);
+
+  // Show the 24 hours up to the latest reading.
+  const recent = useMemo(() => {
+    if (!latest) return [];
+    const from = latest.at.getTime() - 24 * 3.6e6;
+    return readings.filter((r) => r.at.getTime() >= from);
+  }, [readings, latest]);
+
+  if (status !== "ready" || !latest) return null;
+
+  const points = forecast.kind === "ready" ? forecast.points : [];
+  const stale = Date.now() - latest.at.getTime() > 24 * 3.6e6;
+
+  return (
+    <Panel
+      title="Readings and forecast"
+      description={
+        stale
+          ? `The 24 hours up to your latest reading on ${latest.at.toLocaleDateString()}.`
+          : "The last 24 hours, with the forecast as a dashed line."
+      }>
+      {recent.length < 2 ? (
+        <EmptyState title="One reading so far">
+          The chart appears once there are two readings in the same day.
+        </EmptyState>
+      ) : (
+        <GlucoseChart readings={recent} forecast={points} />
+      )}
+
+      <div className="mt-5 border-t border-line pt-4">
+        {forecast.kind === "insufficient" && (
+          <div>
+            <p className="font-medium text-ink">
+              The forecast starts after {FORECAST_INPUT} readings
+            </p>
+            <p className="mt-1 text-sm text-ink-2">
+              There {forecast.have === 1 ? "is" : "are"} {forecast.have} so far.
+              The model reads the last {FORECAST_INPUT} readings, ideally about
+              10 minutes apart, as a sensor records them.
+            </p>
+            <div
+              className="mt-3 h-1.5 w-full max-w-sm overflow-hidden rounded-full bg-line"
+              role="progressbar"
+              aria-label="Readings collected for the forecast"
+              aria-valuemin={0}
+              aria-valuemax={FORECAST_INPUT}
+              aria-valuenow={forecast.have}>
+              <div
+                className="h-full rounded-full bg-range"
+                style={{ width: `${(forecast.have / FORECAST_INPUT) * 100}%` }}
+              />
+            </div>
+          </div>
+        )}
+        {forecast.kind === "loading" && (
+          <p className="text-sm text-ink-2" role="status">
+            Calculating the forecast
+          </p>
+        )}
+        {forecast.kind === "error" && <Notice tone="warning">{forecast.message}</Notice>}
+        {forecast.kind === "ready" && (
+          <div className="grid gap-4 sm:grid-cols-3">
+            <div>
+              <p className="text-sm text-ink-2">Highest ahead</p>
+              <p className="mt-0.5 text-xl font-semibold tabular">
+                {formatValue(forecast.res.peak_glucose)}{" "}
+                <span className="text-sm font-normal text-ink-2">
+                  in {hoursLabel(forecast.res.peak_time_hours)}
+                </span>
+              </p>
+            </div>
+            <div>
+              <p className="text-sm text-ink-2">Lowest ahead</p>
+              <p className="mt-0.5 text-xl font-semibold tabular">
+                {formatValue(forecast.res.nadir_glucose)}{" "}
+                <span className="text-sm font-normal text-ink-2">
+                  in {hoursLabel(forecast.res.nadir_time_hours)}
+                </span>
+              </p>
+            </div>
+            <div>
+              <p className="text-sm text-ink-2">Model's assessment</p>
+              <p className="mt-0.5 text-xl font-semibold">
+                {RISK_LABEL[forecast.res.risk_level] ?? forecast.res.risk_level}
+              </p>
+            </div>
+            <p className="text-sm text-ink-3 sm:col-span-3">
+              Based on your last {FORECAST_INPUT} readings and logged insulin.
+              Meals and activity aren't included yet. An estimate, not medical advice.
+            </p>
+          </div>
+        )}
+      </div>
+    </Panel>
+  );
+}
+
+/* ---------------- Next steps ---------------- */
+
+function NextSteps() {
+  const { canLog, openLog } = useGlucoseData();
+  if (!canLog) return null;
+  const linkClass =
+    "group flex min-h-16 items-center gap-3 rounded-panel border border-line bg-surface px-4 transition-colors hover:border-ink-3";
+  return (
+    <nav aria-label="Next steps" className="grid gap-3 sm:grid-cols-3">
+      <Link to="/food" className={linkClass}>
+        <Camera size={20} className="text-range" aria-hidden />
+        <span className="flex-1">
+          <span className="block font-medium text-ink">Scan a meal</span>
+          <span className="block text-sm text-ink-2">Identify a dish from a photo</span>
+        </span>
+      </Link>
+      <Link to="/insights" className={linkClass}>
+        <Syringe size={20} className="text-range" aria-hidden />
+        <span className="flex-1">
+          <span className="block font-medium text-ink">Get a dose</span>
+          <span className="block text-sm text-ink-2">Suggestion for glucose and carbs</span>
+        </span>
+      </Link>
+      <button type="button" onClick={openLog} className={`${linkClass} text-left`}>
+        <Plus size={20} className="text-range" aria-hidden />
+        <span className="flex-1">
+          <span className="block font-medium text-ink">Log a reading</span>
+          <span className="block text-sm text-ink-2">From your meter or sensor</span>
+        </span>
+      </button>
+    </nav>
+  );
+}
+
+/* ---------------- Doctor: patient roster ---------------- */
+
+interface RosterRow {
+  patient: PatientInfo;
+  latest: { value: number; at: Date } | null;
+}
+
+function PatientRoster() {
+  const { patients, isLoadingPatients, setCurrentPatient } = useCurrentPatient();
+  const [rows, setRows] = useState<RosterRow[] | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const results = await Promise.allSettled(
+        patients.map((p) => glucoseAPI.getPatientLatestGlucose(p.id)),
+      );
+      if (cancelled) return;
+      setRows(
+        patients.map((patient, i) => {
+          const r = results[i];
+          return {
+            patient,
+            latest:
+              r.status === "fulfilled"
+                ? { value: r.value.glucose_value, at: parseServerDate(r.value.recorded_at) }
+                : null,
+          };
+        }),
+      );
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [patients]);
+
+  if (isLoadingPatients || (patients.length > 0 && !rows)) {
+    return <LoadingBlock label="Loading patients" />;
+  }
+
+  if (patients.length === 0) {
+    return (
+      <EmptyState title="No linked patients yet">
+        Patients link to you with your invite code, which you'll find on your
+        profile page.
+      </EmptyState>
+    );
+  }
+
+  // Out-of-range patients first, then the rest by most recent reading.
+  const sorted = [...(rows ?? [])].sort((a, b) => {
+    const rank = (r: RosterRow) =>
+      r.latest ? (classify(r.latest.value) === "in" ? 1 : 0) : 2;
+    return rank(a) - rank(b);
+  });
+
+  return (
+    <Panel title="Your patients" description="Latest reading for each linked patient.">
+      <ul className="-mx-2 divide-y divide-line">
+        {sorted.map(({ patient, latest }) => {
+          const s = latest ? classify(latest.value) : null;
+          return (
+            <li key={patient.id}>
+              <button
+                type="button"
+                onClick={() => setCurrentPatient(patient)}
+                className="grid w-full grid-cols-1 items-center gap-x-6 gap-y-2 rounded-control px-2 py-4 text-left transition-colors hover:bg-paper sm:grid-cols-[minmax(10rem,1fr)_7rem_minmax(8rem,1.4fr)]">
+                <span>
+                  <span className="block font-medium text-ink">{patient.full_name}</span>
+                  <span className="block text-sm text-ink-2">
+                    {[
+                      patient.diabetes_type?.replace("type", "Type "),
+                      patient.age ? `${patient.age} years` : null,
+                    ]
+                      .filter(Boolean)
+                      .join(", ") || "No details yet"}
+                  </span>
+                </span>
+                {latest && s ? (
+                  <span>
+                    <span className={`text-lg font-semibold tabular ${STATUS_TEXT[s]}`}>
+                      {formatValue(latest.value)}
+                    </span>{" "}
+                    <span className="text-sm text-ink-2">mg/dL</span>
+                    <span className="block text-sm text-ink-3">{timeAgo(latest.at)}</span>
+                  </span>
+                ) : (
+                  <span className="text-sm text-ink-3">No readings</span>
+                )}
+                <RangeBand value={latest?.value ?? null} size="sm" showScale={false} />
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </Panel>
+  );
+}
+
+/* ---------------- Page ---------------- */
+
+export function DashboardPage() {
+  const { user } = useAuth();
+  const { currentPatient, setCurrentPatient } = useCurrentPatient();
+  const isDoctor = user?.role === "doctor";
+
+  if (isDoctor && !currentPatient) {
+    return (
+      <>
+        <PageHeader
+          title={`${greeting()}, ${firstName(user?.full_name)}`}
+          description="Patients outside the target range are listed first."
+        />
+        <PatientRoster />
+      </>
+    );
+  }
+
+  return (
+    <>
+      {isDoctor ? (
+        <div className="mb-6">
+          <button
+            type="button"
+            onClick={() => setCurrentPatient(null)}
+            className="-ml-2 inline-flex min-h-11 items-center gap-1 rounded-control px-2 text-sm text-ink-2 hover:bg-line hover:text-ink">
+            <ChevronLeft size={16} aria-hidden /> All patients
+          </button>
+          <h1 className="mt-1 text-[1.75rem] font-semibold tracking-[-0.01em] md:text-[2rem]">
+            {currentPatient?.full_name}
+          </h1>
+        </div>
+      ) : (
+        <PageHeader title={`${greeting()}, ${firstName(user?.full_name)}`} />
+      )}
+      <div className="grid gap-5">
+        <ReadingHero />
+        <TrendPanel />
+        <NextSteps />
+      </div>
+    </>
   );
 }

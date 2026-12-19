@@ -1,65 +1,43 @@
+import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { AppLayout } from "./components/layout/AppLayout";
 import { ProtectedRoute } from "./components/ProtectedRoute";
-import AuthScreen from "./pages/authentification/authentificationpage";
-import { DashboardPage } from "./pages/dashboard/DashboardPage";
-import { ProfilePage } from "./pages/profile/ProfilePage";
-//import { DoctorPage } from "./pages/doctor/DoctorPage";
-//import { FoodPage } from "./pages/food/FoodPage";
-import { TwinInsightsPage } from "./pages/insights/twin_insights";
-//import { InsulinPage } from "./pages/insulin/InsulinPage";
-import { RamadanPage } from "./pages/ramadan/RamadanPage";
-import MealAnalysis from "./pages/mealScanner/MealAnalysis";
+import { LoadingBlock } from "./components/ui";
+
+// Each page loads on first visit, so the first download stays small.
+const AuthScreen = lazy(() => import("./pages/authentification/authentificationpage"));
+const DashboardPage = lazy(() =>
+  import("./pages/dashboard/DashboardPage").then((m) => ({ default: m.DashboardPage })),
+);
+const ProfilePage = lazy(() =>
+  import("./pages/profile/ProfilePage").then((m) => ({ default: m.ProfilePage })),
+);
+const TwinInsightsPage = lazy(() =>
+  import("./pages/insights/twin_insights").then((m) => ({ default: m.TwinInsightsPage })),
+);
+const RamadanPage = lazy(() =>
+  import("./pages/ramadan/RamadanPage").then((m) => ({ default: m.RamadanPage })),
+);
+const MealAnalysis = lazy(() => import("./pages/mealScanner/MealAnalysis"));
 
 function App() {
   return (
     <Routes>
       <Route path="/" element={<Navigate to="/auth" replace />} />
-      <Route path="/auth" element={<AuthScreen />} />
+      <Route
+        path="/auth"
+        element={
+          <Suspense fallback={<LoadingBlock />}>
+            <AuthScreen />
+          </Suspense>
+        }
+      />
       <Route element={<AppLayout />}>
-        <Route
-          path="/dashboard"
-          element={
-            <ProtectedRoute>
-              <DashboardPage />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/profile"
-          element={
-            <ProtectedRoute>
-              <ProfilePage />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/food"
-          element={
-            <ProtectedRoute>
-              <MealAnalysis />
-            </ProtectedRoute>
-          }
-        />
-        {/*   <Route path="/insulin" element={<ProtectedRoute><InsulinPage /></ProtectedRoute>} />
-        <Route path="/insights" element={<ProtectedRoute><InsightsPage /></ProtectedRoute>} />
-        <Route path="/doctor" element={<ProtectedRoute><DoctorPage /></ProtectedRoute>} /> */}
-        <Route
-          path="/insights"
-          element={
-            <ProtectedRoute>
-              <TwinInsightsPage />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/ramadan"
-          element={
-            <ProtectedRoute>
-              <RamadanPage />
-            </ProtectedRoute>
-          }
-        />
+        <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
+        <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
+        <Route path="/food" element={<ProtectedRoute><MealAnalysis /></ProtectedRoute>} />
+        <Route path="/insights" element={<ProtectedRoute><TwinInsightsPage /></ProtectedRoute>} />
+        <Route path="/ramadan" element={<ProtectedRoute><RamadanPage /></ProtectedRoute>} />
       </Route>
       <Route path="*" element={<Navigate to="/auth" replace />} />
     </Routes>

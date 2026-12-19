@@ -167,7 +167,52 @@ export const glucoseAPI = {
     );
     return response.data;
   },
+
+  // Existing backend endpoints that the frontend did not call before.
+  getHistory: async () => {
+    const response = await api.get<GlucoseReading[]>("/glucose/history/me");
+    return response.data;
+  },
+
+  getPatientHistory: async (patientId: number) => {
+    const response = await api.get<GlucoseReading[]>(
+      `/glucose/history/${patientId}`,
+    );
+    return response.data;
+  },
+
+  logReading: async (data: { glucose_value: number; recorded_at: string }) => {
+    const response = await api.post<GlucoseReading>("/glucose/log", data);
+    return response.data;
+  },
+
+  predictGlucose: async (data: GlucoseForecastRequest) => {
+    const response = await api.post<GlucoseForecastResponse>(
+      "/glucose/predict/glucose",
+      data,
+    );
+    return response.data;
+  },
 };
+
+export interface GlucoseForecastRequest {
+  glucose_history: number[];
+  insulin_history: number[];
+  carbs_history: number[];
+  activity_history: number[];
+  timestamps: string[];
+}
+
+export interface GlucoseForecastResponse {
+  glucose_curve: number[];
+  peak_glucose: number;
+  peak_time_hours: number;
+  nadir_glucose: number;
+  nadir_time_hours: number;
+  confidence_interval: number;
+  risk_score: number;
+  risk_level: "safe" | "warning" | "danger" | string;
+}
 
 export interface InsulinDose {
   id: number;

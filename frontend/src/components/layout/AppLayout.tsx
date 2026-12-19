@@ -1,73 +1,72 @@
-import { AlertCircle, Radio } from "lucide-react";
-import { Outlet } from "react-router-dom";
-import { useEffect, useState } from "react";
+import { Plus } from "lucide-react";
+import { Suspense, useEffect } from "react";
+import { Outlet, useLocation } from "react-router-dom";
 import { Sidebar } from "./Sidebar";
+import { MobileTabBar } from "./MobileTabBar";
 import { CurrentPatientTab } from "./CurrentPatientTab";
-import { useAuth } from "../../context/Authcontext";
-import { useCurrentPatient } from "../../context/CurrentPatientContext";
-import { glucoseAPI } from "../../services/api";
+import { PAGE_TITLES } from "./navItems";
+import { Mark } from "../brand/Mark";
+import { ReadingChip } from "../glucose/ReadingChip";
+import { LogReadingDialog } from "../glucose/LogReadingDialog";
+import { Button, LoadingBlock } from "../ui";
+import {
+  GlucoseDataProvider,
+  useGlucoseData,
+} from "../../context/GlucoseDataContext";
+
+function TopBar() {
+  const { canLog, openLog } = useGlucoseData();
+  return (
+    <header className="sticky top-0 z-20 border-b border-line bg-paper/90 backdrop-blur">
+      <div className="mx-auto flex min-h-16 max-w-6xl items-center justify-between gap-3 px-4 md:px-8">
+        <div className="flex min-w-0 items-center gap-3">
+          <span className="lg:hidden">
+            <Mark size={26} />
+          </span>
+          <CurrentPatientTab />
+        </div>
+        <div className="flex shrink-0 items-center gap-4">
+          <ReadingChip />
+          {canLog && (
+            <Button
+              onClick={openLog}
+              icon={<Plus size={16} aria-hidden />}
+              className="max-sm:px-3"
+              aria-label="Log a reading">
+              <span className="max-sm:hidden">Log reading</span>
+            </Button>
+          )}
+        </div>
+      </div>
+    </header>
+  );
+}
 
 export function AppLayout() {
-  const { user } = useAuth();
-  const { currentPatient } = useCurrentPatient();
-  const [currentGlucose, setCurrentGlucose] = useState<number | null>(null);
-  const [loading, setLoading] = useState(false);
+  const { pathname } = useLocation();
 
   useEffect(() => {
-    const fetchCurrentGlucose = async () => {
-      try {
-        setLoading(true);
-        let glucose;
+    const page = PAGE_TITLES[pathname];
+    document.title = page ? `${page} – GlucoTwin` : "GlucoTwin";
+  }, [pathname]);
 
-        if (user?.role === "doctor" && currentPatient) {
-          // Doctor viewing a patient - get patient's latest glucose
-          glucose = await glucoseAPI.getPatientLatestGlucose(currentPatient.id);
-        } else if (user?.role === "patient") {
-          // Patient viewing own glucose
-          glucose = await glucoseAPI.getLatestGlucose();
-        }
-
-        if (glucose) {
-          setCurrentGlucose(glucose.glucose_value);
-        }
-      } catch (err) {
-        console.error("Failed to fetch current glucose:", err);
-        // Fallback to default if API fails
-        setCurrentGlucose(145.5);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchCurrentGlucose();
-  }, [user?.role, currentPatient, user?.id]);
-
-  const glucoseDisplay = currentGlucose ?? 145.5;
   return (
-    <div className="mx-auto my-0 grid min-h-screen max-w-[1400px] grid-cols-1 overflow-hidden border border-slate-200 bg-white shadow-[0_14px_35px_rgba(24,41,70,0.08)] md:my-3 md:rounded-3xl lg:grid-cols-[250px_1fr]">
-      <Sidebar />
-      <div className="flex min-w-0 flex-col bg-slate-50">
-        <header className="flex items-center justify-between gap-3 px-4 pt-4 md:px-5">
-          <div className="flex items-center gap-3">
-            <CurrentPatientTab />
-          </div>
-          <div className="flex items-center gap-3">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-700">
-              <Radio size={14} />
-              {loading ? "Loading..." : `${glucoseDisplay.toFixed(1)} mg/dL`}
-            </span>
-            <button
-              type="button"
-              className="inline-flex items-center gap-1.5 rounded-full bg-rose-600 px-3 py-1.5 text-[11px] font-bold text-white transition hover:bg-rose-700">
-              <AlertCircle size={14} />
-              Emergency Alert
-            </button>
-          </div>
-        </header>
-        <main className="min-w-0 px-4 pb-5 pt-3 md:px-5">
-          <Outlet />
-        </main>
+    <GlucoseDataProvider>
+      <div className="flex min-h-screen">
+        <Sidebar />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <TopBar />
+          <main
+            id="main"
+            className="mx-auto w-full max-w-6xl flex-1 px-4 pb-28 pt-6 md:px-8 md:pt-8 lg:pb-12">
+            <Suspense fallback={<LoadingBlock />}>
+              <Outlet />
+            </Suspense>
+          </main>
+        </div>
       </div>
-    </div>
+      <MobileTabBar />
+      <LogReadingDialog />
+    </GlucoseDataProvider>
   );
 }
