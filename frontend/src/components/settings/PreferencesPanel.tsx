@@ -1,6 +1,7 @@
 import { motion } from "motion/react";
 import { Panel } from "../ui";
-import { useSettings } from "../../context/SettingsContext";
+import { useTranslation } from "react-i18next";
+import { useSettings, type Language } from "../../context/SettingsContext";
 import type { GlucoseUnit } from "../../lib/units";
 import { cx } from "../../lib/cx";
 
@@ -61,16 +62,26 @@ function Segmented<T extends string>({
 }
 
 export function PreferencesPanel() {
-  const { unit, update } = useSettings();
+  const { unit, language, update } = useSettings();
+  const { t } = useTranslation();
   return (
-    <Panel
-      title="Preferences"
-      description="Saved on this device. Readings are always stored in mg/dL, so switching never changes your data.">
+    <Panel title={t("prefs.title")} description={t("prefs.desc")}>
       <div className="grid gap-6">
+        <Segmented<Language>
+          name="language"
+          legend={t("prefs.language")}
+          value={language}
+          options={[
+            { value: "ar", label: "العربية", lang: "ar" },
+            { value: "fr", label: "Français", lang: "fr" },
+            { value: "en", label: "English", lang: "en" },
+          ]}
+          onChange={(v) => update({ language: v })}
+        />
         <Segmented<GlucoseUnit>
           name="unit"
-          legend="Glucose unit"
-          hint="Algerian labs usually write g/L: 1.42 g/L is 142 mg/dL."
+          legend={t("prefs.unit")}
+          hint={t("prefs.unitHint")}
           value={unit}
           options={[
             { value: "mg/dL", label: "mg/dL" },

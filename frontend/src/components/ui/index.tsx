@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import {
   forwardRef,
   useId,
@@ -176,11 +177,11 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(
             id={fieldId}
             aria-invalid={error ? true : undefined}
             aria-describedby={error || hint ? `${fieldId}-msg` : undefined}
-            className={cx(inputClass, suffix ? "pr-16" : null, "tabular", className)}
+            className={cx(inputClass, suffix ? "pe-16" : null, "tabular", className)}
             {...rest}
           />
           {suffix && (
-            <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm text-ink-3">
+            <span className="pointer-events-none absolute inset-y-0 end-3 flex items-center text-sm text-ink-3">
               {suffix}
             </span>
           )}
@@ -320,7 +321,9 @@ export function PageHeader({
   );
 }
 
-export function LoadingBlock({ label = "Loading" }: { label?: string }) {
+export function LoadingBlock({ label }: { label?: string }) {
+  const { t } = useTranslation();
+  label ??= t("shell.loading");
   return (
     <div
       role="status"

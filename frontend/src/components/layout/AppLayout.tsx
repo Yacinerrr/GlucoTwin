@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Plus } from "lucide-react";
 import { Suspense, useEffect } from "react";
 import { Outlet, useLocation } from "react-router-dom";
@@ -19,6 +20,7 @@ import {
 
 function TopBar() {
   const { canLog, openLog } = useGlucoseData();
+  const { t } = useTranslation();
   return (
     <header className="sticky top-0 z-20 border-b border-white/60 bg-paper/60 backdrop-blur-xl">
       <div className="mx-auto flex min-h-16 max-w-6xl items-center justify-between gap-3 px-4 md:px-8">
@@ -35,8 +37,8 @@ function TopBar() {
               onClick={openLog}
               icon={<Plus size={16} aria-hidden />}
               className="max-sm:px-3"
-              aria-label="Log a reading">
-              <span className="max-sm:hidden">Log reading</span>
+              aria-label={t("shell.logAReading")}>
+              <span className="max-sm:hidden">{t("shell.logReading")}</span>
             </Button>
           )}
         </div>
@@ -47,11 +49,12 @@ function TopBar() {
 
 export function AppLayout() {
   const { pathname } = useLocation();
+  const { t, i18n } = useTranslation();
 
   useEffect(() => {
     const page = PAGE_TITLES[pathname];
-    document.title = page ? `${page} – GlucoTwin` : "GlucoTwin";
-  }, [pathname]);
+    document.title = page ? `${t(page)} – GlucoTwin` : "GlucoTwin";
+  }, [pathname, t, i18n.language]);
 
   return (
     <GlucoseDataProvider>

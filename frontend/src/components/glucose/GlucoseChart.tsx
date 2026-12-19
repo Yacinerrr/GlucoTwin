@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+import { currentLocale } from "../../i18n";
 import { useUnit } from "../../context/SettingsContext";
 import { useMemo } from "react";
 import { useReducedMotion } from "motion/react";
@@ -12,7 +14,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { RANGE_HIGH, RANGE_LOW, formatTime } from "../../lib/glucose";
+import { RANGE_HIGH, RANGE_LOW, formatTime, shortDate } from "../../lib/glucose";
 import type { Reading } from "../../context/GlucoseDataContext";
 import type { ForecastPoint } from "../../lib/forecast";
 
@@ -34,6 +36,7 @@ const INK_3 = "#5c6870";
 export function GlucoseChart({ readings, forecast = [], height = 260 }: Props) {
   const reduce = useReducedMotion();
   const { fmt: fmtGlucose, unit } = useUnit();
+  const { t } = useTranslation();
 
   const { rows, yMax, nowT } = useMemo(() => {
     const r: Row[] = readings.map((p) => ({ t: p.at.getTime(), actual: p.value }));
@@ -54,11 +57,11 @@ export function GlucoseChart({ readings, forecast = [], height = 260 }: Props) {
   const spanHours = rows.length > 1 ? (rows[rows.length - 1].t - rows[0].t) / 3.6e6 : 0;
   const fmt = (t: number) =>
     spanHours > 30
-      ? new Date(t).toLocaleDateString([], { day: "numeric", month: "short" })
+      ? shortDate(new Date(t))
       : formatTime(new Date(t));
 
   return (
-    <div style={{ height }} className="w-full">
+    <div style={{ height }} className="w-full" dir="ltr">
       <ResponsiveContainer width="100%" height="100%">
         <ComposedChart data={rows} margin={{ top: 8, right: 8, bottom: 0, left: -12 }}>
           <ReferenceArea
@@ -97,14 +100,14 @@ export function GlucoseChart({ readings, forecast = [], height = 260 }: Props) {
               x={nowT}
               stroke="#5c6870"
               strokeDasharray="2 4"
-              label={{ value: "Latest", position: "insideTopLeft", fill: INK_3, fontSize: 12 }}
+              label={{ value: t("glucose.latest"), position: "insideTopLeft", fill: INK_3, fontSize: 12 }}
             />
           )}
           <Tooltip
-            labelFormatter={(t) => new Date(Number(t)).toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit" })}
+            labelFormatter={(t) => new Date(Number(t)).toLocaleString(currentLocale(), { weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}
             formatter={(value, name) => [
               `${fmtGlucose(Number(value))} ${unit}`,
-              name === "forecast" ? "Forecast" : "Reading",
+              name === "forecast" ? t("glucose.forecast") : t("glucose.reading"),
             ]}
             contentStyle={{
               borderRadius: 6,

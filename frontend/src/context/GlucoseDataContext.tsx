@@ -1,3 +1,4 @@
+import i18n from "../i18n";
 import {
   createContext,
   useCallback,
@@ -73,7 +74,7 @@ export function GlucoseDataProvider({ children }: { children: ReactNode }) {
     } catch (err) {
       console.error("Failed to load glucose history:", err);
       setReadings([]);
-      setError("Couldn't load glucose readings. Check that the server is running.");
+      setError(i18n.t("glucose.loadError"));
       setStatus("error");
     }
   }, [user, subjectId, isPatient]);

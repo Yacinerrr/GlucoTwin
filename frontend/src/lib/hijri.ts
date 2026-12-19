@@ -1,6 +1,5 @@
-import type { Language } from "../context/SettingsContext";
-
-const LOCALE: Record<Language, string> = { en: "en-GB", fr: "fr-DZ", ar: "ar-DZ" };
+import { LOCALE } from "../i18n";
+import type { Language } from "./settingsStore";
 
 /** Gregorian date in the app language, e.g. "Saturday 19 December 2026". */
 export function gregorianDate(d: Date, lang: Language) {

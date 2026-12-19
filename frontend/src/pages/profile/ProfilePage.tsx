@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { PreferencesPanel } from "../../components/settings/PreferencesPanel";
 import { useEffect, useState } from "react";
 import { useAuth } from "../../context/Authcontext";
@@ -15,6 +16,7 @@ interface ProfileData {
 }
 
 export function ProfilePage() {
+  const { t } = useTranslation();
   const { user, isLoading: authLoading } = useAuth();
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -27,7 +29,7 @@ export function ProfilePage() {
         setError(null);
 
         if (!user) {
-          setError("User not found");
+          setError(t("profile.notFound"));
           return;
         }
 
@@ -43,7 +45,7 @@ export function ProfilePage() {
         console.error("Error fetching profile:", err);
         const axiosError = err as AxiosError<{ detail: string }>;
         setError(
-          axiosError.response?.data?.detail || "Failed to load profile data",
+          axiosError.response?.data?.detail || t("profile.loadFallback"),
         );
       } finally {
         setIsLoading(false);
@@ -53,18 +55,19 @@ export function ProfilePage() {
     if (!authLoading && user) {
       fetchProfileData();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, authLoading]);
 
   if (authLoading || isLoading) {
-    return <LoadingBlock label="Loading your profile" />;
+    return <LoadingBlock label={t("profile.loading")} />;
   }
 
   if (error) {
-    return <Notice tone="error">Couldn't load your profile. {error}</Notice>;
+    return <Notice tone="error">{t("profile.loadError", { error })}</Notice>;
   }
 
   if (!user) {
-    return <Notice>Log in to see your profile.</Notice>;
+    return <Notice>{t("profile.logIn")}</Notice>;
   }
 
   return (

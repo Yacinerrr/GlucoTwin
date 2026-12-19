@@ -1,3 +1,5 @@
+import i18n from "../i18n";
+
 /**
  * Fasting times from Aladhan (aladhan.com), a free prayer-times service,
  * using method 19, the Algerian Ministry of Religious Affairs calculation.
@@ -24,12 +26,12 @@ async function call(url: string, place: string): Promise<FastTimesResult> {
   try {
     res = await fetch(url);
   } catch {
-    throw new Error("Couldn't reach the prayer-times service. Check your connection.");
+    throw new Error(i18n.t("ramadan.fill.offline"));
   }
   const body = await res.json().catch(() => null);
   if (!res.ok || body?.code !== 200) {
     const detail = typeof body?.data === "string" ? ` ${body.data}` : "";
-    throw new Error(`The prayer-times service couldn't answer.${detail}`);
+    throw new Error(`${i18n.t("ramadan.fill.serviceError")}${detail}`);
   }
   const t = body.data.timings as Record<string, string>;
   const hhmm = (v: string) => v.slice(0, 5);
@@ -42,7 +44,7 @@ export function timesForPosition(lat: number, lon: number) {
   const lo = lon.toFixed(2);
   return call(
     `${BASE}/timings/${today()}?latitude=${la}&longitude=${lo}&method=${METHOD}`,
-    "your location",
+    i18n.t("ramadan.fill.yourLocation"),
   );
 }
 
@@ -58,11 +60,11 @@ export function timesForCity(city: string) {
 export function currentPosition(): Promise<GeolocationPosition> {
   return new Promise((resolve, reject) => {
     if (!("geolocation" in navigator)) {
-      reject(new Error("This browser can't share your location. Enter your city instead."));
+      reject(new Error(i18n.t("ramadan.fill.noGeo")));
       return;
     }
     navigator.geolocation.getCurrentPosition(resolve, () =>
-      reject(new Error("Location wasn't shared. Allow it, or enter your city instead.")),
+      reject(new Error(i18n.t("ramadan.fill.geoDenied"))),
       { maximumAge: 3600_000, timeout: 15_000 },
     );
   });

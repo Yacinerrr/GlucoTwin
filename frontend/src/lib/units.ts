@@ -1,3 +1,5 @@
+import { currentLocale } from "../i18n";
+
 /**
  * Glucose units. The backend and the models always work in mg/dL; the app
  * can show g/L, as Algerian labs and doctors usually write it.
@@ -14,8 +16,21 @@ export function fromUnit(value: number, unit: GlucoseUnit): number {
   return unit === "g/L" ? Math.round(value * 100 * 1000) / 1000 : value;
 }
 
-/** mg/dL as a whole number; g/L with two decimals (1.42). */
+/**
+ * For display: mg/dL as a whole number; g/L with two decimals, written the
+ * way the language writes them (1.42 in English, 1,42 in French and Arabic).
+ */
 export function formatGlucose(mgdl: number, unit: GlucoseUnit): string {
+  const g = unit === "g/L";
+  return new Intl.NumberFormat(currentLocale(), {
+    minimumFractionDigits: g ? 2 : 0,
+    maximumFractionDigits: g ? 2 : 0,
+    useGrouping: false,
+  }).format(g ? mgdl / 100 : mgdl);
+}
+
+/** For an input's value: always a dot, which number inputs expect. */
+export function inputGlucose(mgdl: number, unit: GlucoseUnit): string {
   return unit === "g/L" ? (mgdl / 100).toFixed(2) : Math.round(mgdl).toString();
 }
 

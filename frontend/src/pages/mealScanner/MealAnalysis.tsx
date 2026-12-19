@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+import i18n from "../../i18n";
 import React, { useEffect, useId, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "motion/react";
@@ -21,18 +23,7 @@ interface PredictionResult {
   food_type?: string;
 }
 
-const CUISINES: { value: FoodType; title: string; examples: string }[] = [
-  {
-    value: "algerian",
-    title: "Algerian",
-    examples: "Couscous, chekchoukha, rachta, tajine, lham hlou and more",
-  },
-  {
-    value: "global",
-    title: "International",
-    examples: "101 common dishes, from pizza and sushi to burgers",
-  },
-];
+const CUISINES: FoodType[] = ["algerian", "global"];
 
 function prettyLabel(label: string) {
   const s = label.replace(/[_-]+/g, " ").trim();
@@ -40,13 +31,14 @@ function prettyLabel(label: string) {
 }
 
 function confidenceWords(p: number) {
-  if (p >= 0.8) return "Confident match";
-  if (p >= 0.5) return "Likely match";
-  return "Uncertain match, check the photo";
+  if (p >= 0.8) return i18n.t("meals.confidence.high");
+  if (p >= 0.5) return i18n.t("meals.confidence.mid");
+  return i18n.t("meals.confidence.low");
 }
 
 export default function MealAnalysis() {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const fileId = useId();
   const [selectedFoodType, setSelectedFoodType] = useState<FoodType | null>(null);
   const [imageFile, setImageFile] = useState<File | null>(null);
@@ -75,7 +67,7 @@ export default function MealAnalysis() {
 
   const handleAnalyze = async () => {
     if (!imageFile || !selectedFoodType) {
-      setError("Choose a cuisine and add a photo first.");
+      setError(t("meals.chooseFirst"));
       return;
     }
 
@@ -98,7 +90,7 @@ export default function MealAnalysis() {
         throw new Error(
           typeof errData?.detail === "string"
             ? errData.detail
-            : `The server answered with an error (${response.status}).`,
+            : t("meals.serverError", { status: response.status }),
         );
       }
 
@@ -108,8 +100,8 @@ export default function MealAnalysis() {
       const message = err instanceof Error ? err.message : "";
       setError(
         message === "Failed to fetch"
-          ? "Can't reach the GlucoTwin server. Check that it's running, then try again."
-          : `Couldn't analyse this photo. ${message}`,
+          ? t("meals.unreachable")
+          : t("meals.analyseError", { message }),
       );
     } finally {
       setIsLoading(false);
@@ -131,20 +123,20 @@ export default function MealAnalysis() {
   return (
     <>
       <PageHeader
-        title="Scan a meal"
-        description="Take or upload a photo and GlucoTwin names the dish. Then add its carbs to get a dose suggestion."
+        title={t("meals.title")}
+        description={t("meals.desc")}
       />
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <Panel title="Your meal">
+        <Panel title={t("meals.yourMeal")}>
           <fieldset>
-            <legend className="mb-2 text-sm font-medium text-ink">Cuisine</legend>
+            <legend className="mb-2 text-sm font-medium text-ink">{t("meals.cuisine")}</legend>
             <div className="grid gap-2 sm:grid-cols-2">
               {CUISINES.map((c) => {
-                const checked = selectedFoodType === c.value;
+                const checked = selectedFoodType === c;
                 return (
                   <label
-                    key={c.value}
+                    key={c}
                     className={cx(
                       "relative flex min-h-11 cursor-pointer flex-col rounded-[18px] border px-4 py-3 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-forest",
                       checked
@@ -154,16 +146,16 @@ export default function MealAnalysis() {
                     <input
                       type="radio"
                       name="cuisine"
-                      value={c.value}
+                      value={c}
                       checked={checked}
                       onChange={() => {
-                        setSelectedFoodType(c.value);
+                        setSelectedFoodType(c);
                         setPrediction(null);
                       }}
                       className="sr-only"
                     />
-                    <span className="font-medium text-ink">{c.title}</span>
-                    <span className="mt-0.5 text-sm text-ink-2">{c.examples}</span>
+                    <span className="font-medium text-ink">{t(`meals.cuisines.${c}.title`)}</span>
+                    <span className="mt-0.5 text-sm text-ink-2">{t(`meals.cuisines.${c}.examples`)}</span>
                   </label>
                 );
               })}
@@ -171,7 +163,7 @@ export default function MealAnalysis() {
           </fieldset>
 
           <div className="mt-5">
-            <p className="mb-2 text-sm font-medium text-ink">Photo</p>
+            <p className="mb-2 text-sm font-medium text-ink">{t("meals.photo")}</p>
             <input
               ref={fileInputRef}
               id={fileId}
@@ -187,7 +179,7 @@ export default function MealAnalysis() {
                   <motion.img
                     key={imagePreview}
                     src={imagePreview}
-                    alt="Your meal photo"
+                    alt={t("meals.photoAlt")}
                     className="aspect-[16/10] max-h-72 w-full object-cover"
                     initial={{ opacity: 0, scale: 1.04 }}
                     animate={{ opacity: 1, scale: 1 }}
@@ -218,7 +210,7 @@ export default function MealAnalysis() {
                   <label
                     htmlFor={fileId}
                     className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-control px-2 text-sm font-medium text-ink hover:bg-line">
-                    <ImageUp size={16} aria-hidden /> Change photo
+                    <ImageUp size={16} aria-hidden /> {t("meals.changePhoto")}
                   </label>
                 </div>
               </div>
@@ -229,8 +221,8 @@ export default function MealAnalysis() {
                 <span className="mb-1 grid size-14 place-items-center rounded-full bg-surface text-forest shadow-card transition-transform duration-300 group-hover:-translate-y-1">
                   <Camera size={24} aria-hidden />
                 </span>
-                <span className="font-medium text-ink">Take or choose a photo</span>
-                <span className="text-sm text-ink-3">JPG, PNG or WebP. A clear, top-down shot works best.</span>
+                <span className="font-medium text-ink">{t("meals.takePhoto")}</span>
+                <span className="text-sm text-ink-3">{t("meals.photoHint")}</span>
               </label>
             )}
           </div>
@@ -246,20 +238,20 @@ export default function MealAnalysis() {
               onClick={handleAnalyze}
               busy={isLoading}
               disabled={!imageFile || !selectedFoodType}>
-              {isLoading ? "Analysing" : "Identify dish"}
+              {isLoading ? t("meals.analysing") : t("meals.identify")}
             </Button>
             {(imageFile || prediction) && (
               <Button variant="quiet" onClick={resetAnalysis} icon={<RotateCcw size={16} aria-hidden />}>
-                Start over
+                {t("meals.startOver")}
               </Button>
             )}
           </div>
           {!selectedFoodType && imageFile && (
-            <p className="mt-2 text-sm text-ink-2">Choose a cuisine to continue.</p>
+            <p className="mt-2 text-sm text-ink-2">{t("meals.chooseCuisine")}</p>
           )}
         </Panel>
 
-        <Panel title="Result">
+        <Panel title={t("meals.result")}>
           <div aria-live="polite">
             <AnimatePresence mode="wait">
               {prediction ? (
@@ -269,7 +261,7 @@ export default function MealAnalysis() {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0 }}
                   transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}>
-                  <p className="text-sm text-ink-2">Looks like</p>
+                  <p className="text-sm text-ink-2">{t("meals.looksLike")}</p>
                   <p className="mt-1 text-3xl font-semibold tracking-[-0.02em] text-forest">
                     {prettyLabel(prediction.food_name)}
                   </p>
@@ -295,7 +287,7 @@ export default function MealAnalysis() {
 
                   <div className="mt-6 border-t border-line pt-5">
                     <TextField
-                      label="Carbs in this portion"
+                      label={t("meals.carbs")}
                       type="number"
                       inputMode="decimal"
                       min={0}
@@ -303,28 +295,28 @@ export default function MealAnalysis() {
                       value={carbs}
                       onChange={(e) => setCarbs(e.target.value)}
                       suffix="g"
-                      hint="The scanner names the dish but doesn't estimate carbs yet. Use the label, your carb counting guide, or your dietitian's list."
+                      hint={t("meals.carbsHint")}
                     />
                     <Button
                       className="mt-4"
                       disabled={!carbsValid}
                       onClick={() => navigate(`/insights?carbs=${encodeURIComponent(carbsNum)}`)}>
-                      Get a dose for this meal
+                      {t("meals.getDose")}
                     </Button>
                   </div>
                 </motion.div>
               ) : isLoading ? (
                 <motion.p key="loading" className="text-ink-2" role="status">
-                  Looking at your photo
+                  {t("meals.looking")}
                 </motion.p>
               ) : (
                 <motion.div key="empty" className="flex flex-col items-center py-6 text-center text-ink-2">
                   <span className="grid size-14 place-items-center rounded-full bg-mint text-range">
                     <ScanLine size={24} aria-hidden />
                   </span>
-                  <p className="mt-3 font-medium text-ink">Nothing analysed yet</p>
+                  <p className="mt-3 font-medium text-ink">{t("meals.nothing")}</p>
                   <p className="mt-1 max-w-xs text-sm">
-                    Choose a cuisine and add a photo, then select Identify dish.
+                    {t("meals.nothingBody")}
                   </p>
                 </motion.div>
               )}

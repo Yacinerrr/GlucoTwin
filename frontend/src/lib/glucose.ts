@@ -1,3 +1,5 @@
+import i18n, { currentLocale } from "../i18n";
+
 // Shared glucose vocabulary: the target range, how a value is classified,
 // and small formatting helpers. Every screen reads from here so that
 // "in range" means the same thing everywhere.
@@ -17,11 +19,10 @@ export function classify(value: number): RangeStatus {
   return "in";
 }
 
-export const STATUS_LABEL: Record<RangeStatus, string> = {
-  low: "Below range",
-  in: "In range",
-  high: "Above range",
-};
+/** "In range" and friends, in the current language. */
+export function statusLabel(s: RangeStatus): string {
+  return i18n.t(`status.${s}`);
+}
 
 // Tailwind classes per status (text colour that passes AA on white).
 export const STATUS_TEXT: Record<RangeStatus, string> = {
@@ -59,17 +60,22 @@ export function formatValue(value: number): string {
 }
 
 export function formatTime(date: Date): string {
-  return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  return date.toLocaleTimeString(currentLocale(), { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 }
 
 /** "just now", "12 min ago", "3 h ago", or a date for older readings. */
 export function timeAgo(date: Date, now: Date = new Date()): string {
   const minutes = Math.round((now.getTime() - date.getTime()) / 60000);
-  if (minutes < 1) return "just now";
-  if (minutes < 60) return `${minutes} min ago`;
+  if (minutes < 1) return i18n.t("time.justNow");
+  if (minutes < 60) return i18n.t("time.minAgo", { count: minutes });
   const hours = Math.round(minutes / 60);
-  if (hours < 24) return `${hours} h ago`;
-  return date.toLocaleDateString([], { day: "numeric", month: "short" });
+  if (hours < 24) return i18n.t("time.hAgo", { count: hours });
+  return shortDate(date);
+}
+
+/** "19 Dec" in the current language. */
+export function shortDate(date: Date): string {
+  return date.toLocaleDateString(currentLocale(), { day: "numeric", month: "short" });
 }
 
 export type Trend = "rising" | "falling" | "steady";
@@ -116,10 +122,10 @@ export function firstName(fullName?: string): string {
 
 export function greeting(now: Date = new Date()): string {
   const h = now.getHours();
-  if (h < 5) return "Good evening";
-  if (h < 12) return "Good morning";
-  if (h < 18) return "Good afternoon";
-  return "Good evening";
+  if (h < 5) return i18n.t("time.greeting.evening");
+  if (h < 12) return i18n.t("time.greeting.morning");
+  if (h < 18) return i18n.t("time.greeting.afternoon");
+  return i18n.t("time.greeting.evening");
 }
 
 /**

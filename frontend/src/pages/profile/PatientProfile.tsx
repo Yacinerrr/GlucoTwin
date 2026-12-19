@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+import { currentLocale } from "../../i18n";
 import { useUnit } from "../../context/SettingsContext";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Check, LogOut, Pencil } from "lucide-react";
@@ -39,21 +41,17 @@ interface DoctorInfo {
   phone?: string;
 }
 
-const DIABETES_LABEL: Record<string, string> = {
-  type1: "Type 1",
-  type2: "Type 2",
-};
-
 function errorDetail(err: unknown, fallback: string) {
   const detail = (err as AxiosError<{ detail?: unknown }>).response?.data?.detail;
   return typeof detail === "string" ? detail : fallback;
 }
 
 function Detail({ label, children }: { label: string; children: ReactNode }) {
+  const { t } = useTranslation();
   return (
     <div>
       <dt className="text-sm text-ink-2">{label}</dt>
-      <dd className="mt-0.5 text-ink">{children || <span className="text-ink-3">Not set</span>}</dd>
+      <dd className="mt-0.5 text-ink">{children || <span className="text-ink-3">{t("profile.notSet")}</span>}</dd>
     </div>
   );
 }
@@ -79,6 +77,7 @@ function DoctorLink({ linked }: { linked: boolean }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const { t } = useTranslation();
 
   useEffect(() => {
     if (!isLinked) return;
@@ -95,17 +94,17 @@ function DoctorLink({ linked }: { linked: boolean }) {
     setError(null);
     try {
       const res = await patientAPI.linkToDoctor(code.trim());
-      setMessage(res?.message ?? "Linked to your doctor.");
+      setMessage(res?.message ?? t("profile.doctor.linked"));
       setIsLinked(true);
     } catch (err) {
-      setError(errorDetail(err, "Couldn't link with this code. Check it with your doctor."));
+      setError(errorDetail(err, t("profile.doctor.linkError")));
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <Panel title="Your doctor">
+    <Panel title={t("profile.doctor.title")}>
       {message && (
         <Notice tone="success" icon={<Check size={16} />} className="mb-4">
           {message}
@@ -114,30 +113,29 @@ function DoctorLink({ linked }: { linked: boolean }) {
       {isLinked ? (
         doctor ? (
           <dl className="grid gap-4 sm:grid-cols-2">
-            <Detail label="Name">Dr. {doctor.full_name}</Detail>
-            <Detail label="Specialty">{doctor.specialty}</Detail>
-            <Detail label="Hospital">{doctor.hospital}</Detail>
-            <Detail label="Phone">{doctor.phone}</Detail>
+            <Detail label={t("profile.doctor.name")}>{t("profile.doctor.drName", { name: doctor.full_name })}</Detail>
+            <Detail label={t("profile.doctor.specialty")}>{doctor.specialty}</Detail>
+            <Detail label={t("profile.doctor.hospital")}>{doctor.hospital}</Detail>
+            <Detail label={t("profile.doctor.phone")}>{doctor.phone && <span dir="ltr">{doctor.phone}</span>}</Detail>
           </dl>
         ) : (
-          <p className="text-ink-2">You're linked to a doctor, who can see your readings and doses.</p>
+          <p className="text-ink-2">{t("profile.doctor.linkedNoDetails")}</p>
         )
       ) : (
         <form onSubmit={link}>
           <p className="mb-4 text-ink-2">
-            Link to your doctor so they can follow your readings and doses. Ask
-            them for their invite code.
+            {t("profile.doctor.intro")}
           </p>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
             <TextField
-              label="Invite code"
+              label={t("profile.doctor.code")}
               value={code}
               onChange={(e) => setCode(e.target.value)}
               autoComplete="off"
               containerClassName="sm:w-64"
             />
             <Button type="submit" busy={busy} disabled={!code.trim()}>
-              Link doctor
+              {t("profile.doctor.link")}
             </Button>
           </div>
           {error && (
@@ -155,6 +153,7 @@ function DoctorLink({ linked }: { linked: boolean }) {
 
 export default function PatientProfile({ patient }: PatientProfileProps) {
   const { unit, fmt, toUnit, fromUnit } = useUnit();
+  const { t } = useTranslation();
   const { logout } = useAuth();
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -195,7 +194,7 @@ export default function PatientProfile({ patient }: PatientProfileProps) {
       setTimeout(() => setSuccess(false), 4000);
     } catch (err) {
       console.error("Error updating profile:", err);
-      setError(errorDetail(err, "Couldn't save your changes. Try again."));
+      setError(errorDetail(err, t("profile.saveError")));
     } finally {
       setIsSaving(false);
     }
@@ -212,8 +211,8 @@ export default function PatientProfile({ patient }: PatientProfileProps) {
   return (
     <>
       <PageHeader
-        title="Profile"
-        description="Your details and the insulin settings GlucoTwin uses."
+        title={t("profile.title")}
+        description={t("profile.patientDesc")}
         action={
           !isEditing && (
             <Button variant="secondary" onClick={() => {
@@ -225,7 +224,7 @@ export default function PatientProfile({ patient }: PatientProfileProps) {
               });
               setIsEditing(true);
             }} icon={<Pencil size={15} aria-hidden />}>
-              Edit details
+              {t("profile.edit")}
             </Button>
           )
         }
@@ -233,76 +232,76 @@ export default function PatientProfile({ patient }: PatientProfileProps) {
 
       {success && (
         <Notice tone="success" icon={<Check size={16} />} className="mb-5">
-          Changes saved.
+          {t("profile.saved")}
         </Notice>
       )}
 
       <div className="grid gap-5 lg:grid-cols-2">
         {isEditing ? (
           <form onSubmit={handleSave} className="grid gap-5 lg:col-span-2 lg:grid-cols-2">
-            <Panel title="About you">
+            <Panel title={t("profile.about")}>
               <div className="grid gap-4 sm:grid-cols-2">
                 <TextField
-                  label="Full name"
+                  label={t("profile.fullName")}
                   name="full_name"
                   value={formData.full_name}
                   onChange={handleChange}
                   autoComplete="name"
                   containerClassName="sm:col-span-2"
                 />
-                <TextField label="Age" name="age" type="number" min={0} max={120} value={formData.age} onChange={handleChange} suffix="years" />
-                <TextField label="Weight" name="weight_kg" type="number" step="0.1" min={0} value={formData.weight_kg} onChange={handleChange} suffix="kg" />
+                <TextField label={t("profile.age")} name="age" type="number" min={0} max={120} value={formData.age} onChange={handleChange} suffix={t("profile.years")} />
+                <TextField label={t("profile.weight")} name="weight_kg" type="number" step="0.1" min={0} value={formData.weight_kg} onChange={handleChange} suffix="kg" />
                 <SelectField
-                  label="Diabetes type"
+                  label={t("profile.diabetesType")}
                   name="diabetes_type"
                   value={formData.diabetes_type}
                   onChange={handleChange}
                   containerClassName="sm:col-span-2">
-                  <option value="">Not set</option>
-                  <option value="type1">Type 1</option>
-                  <option value="type2">Type 2</option>
+                  <option value="">{t("profile.notSet")}</option>
+                  <option value="type1">{t("profile.type.type1")}</option>
+                  <option value="type2">{t("profile.type.type2")}</option>
                 </SelectField>
               </div>
             </Panel>
-            <Panel title="Insulin settings" description="Agree these values with your care team.">
+            <Panel title={t("profile.insulinSettings")} description={t("profile.insulinDesc")}>
               <div className="grid gap-4">
-                <TextField label="Insulin-to-carb ratio" name="insulin_ratio" type="number" step="0.1" value={formData.insulin_ratio} onChange={handleChange} hint="1 unit covers this many grams of carbs" suffix="g/unit" />
-                <TextField label="Correction factor" name="sensitivity" type="number" step="any" value={formData.sensitivity} onChange={handleChange} hint="How much 1 unit lowers glucose" suffix={unit} />
-                <TextField label="Target glucose" name="target_glucose" type="number" step="any" value={formData.target_glucose} onChange={handleChange} suffix={unit} />
+                <TextField label={t("profile.ratio")} name="insulin_ratio" type="number" step="0.1" value={formData.insulin_ratio} onChange={handleChange} hint={t("profile.ratioHint")} suffix={t("profile.ratioSuffix")} />
+                <TextField label={t("profile.correction")} name="sensitivity" type="number" step="any" value={formData.sensitivity} onChange={handleChange} hint={t("profile.correctionHint")} suffix={unit} />
+                <TextField label={t("profile.target")} name="target_glucose" type="number" step="any" value={formData.target_glucose} onChange={handleChange} suffix={unit} />
               </div>
             </Panel>
             <div className="sticky bottom-[4.5rem] z-10 flex flex-col-reverse gap-2 rounded-panel border border-line bg-surface p-3 sm:flex-row sm:justify-end lg:bottom-4 lg:col-span-2">
-              {error && <Notice tone="error" className="sm:mr-auto">{error}</Notice>}
+              {error && <Notice tone="error" className="sm:me-auto">{error}</Notice>}
               <Button variant="secondary" onClick={handleCancel} disabled={isSaving}>
-                Cancel
+                {t("shell.cancel")}
               </Button>
               <Button type="submit" busy={isSaving}>
-                Save changes
+                {t("profile.save")}
               </Button>
             </div>
           </form>
         ) : (
           <>
-            <Panel title="About you">
+            <Panel title={t("profile.about")}>
               <dl className="grid gap-4 sm:grid-cols-2">
-                <Detail label="Full name">{view.full_name}</Detail>
-                <Detail label="Email">{patient.email}</Detail>
-                <Detail label="Age">{view.age && `${view.age} years`}</Detail>
-                <Detail label="Weight">{view.weight_kg && `${view.weight_kg} kg`}</Detail>
-                <Detail label="Diabetes type">
-                  {DIABETES_LABEL[view.diabetes_type] ?? view.diabetes_type}
+                <Detail label={t("profile.fullName")}>{view.full_name}</Detail>
+                <Detail label={t("profile.email")}>{patient.email}</Detail>
+                <Detail label={t("profile.age")}>{view.age && t("profile.ageValue", { count: Number(view.age) })}</Detail>
+                <Detail label={t("profile.weight")}>{view.weight_kg && `${view.weight_kg} kg`}</Detail>
+                <Detail label={t("profile.diabetesType")}>
+                  {view.diabetes_type && t(`profile.type.${view.diabetes_type}`, { defaultValue: view.diabetes_type })}
                 </Detail>
               </dl>
             </Panel>
-            <Panel title="Insulin settings">
+            <Panel title={t("profile.insulinSettings")}>
               <dl className="grid gap-4 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
-                <Detail label="Insulin-to-carb ratio">
-                  <span className="tabular">1 unit : {view.insulin_ratio} g</span>
+                <Detail label={t("profile.ratio")}>
+                  <span className="tabular">{t("profile.ratioValue", { g: view.insulin_ratio })}</span>
                 </Detail>
-                <Detail label="Correction factor">
-                  <span className="tabular">{fmt(Number(view.sensitivity))} {unit} per unit</span>
+                <Detail label={t("profile.correction")}>
+                  <span className="tabular">{t("profile.correctionValue", { value: fmt(Number(view.sensitivity)), unit })}</span>
                 </Detail>
-                <Detail label="Target glucose">
+                <Detail label={t("profile.target")}>
                   <span className="tabular">{fmt(Number(view.target_glucose))} {unit}</span>
                 </Detail>
               </dl>
@@ -312,18 +311,18 @@ export default function PatientProfile({ patient }: PatientProfileProps) {
 
         <DoctorLink linked={Boolean(patient.doctor_id)} />
 
-        <Panel title="Account">
+        <Panel title={t("profile.account")}>
           <dl className="grid gap-4 sm:grid-cols-2">
-            <Detail label="Account number">
+            <Detail label={t("profile.accountNumber")}>
               <span className="tabular">{patient.id}</span>
             </Detail>
-            <Detail label="Joined">
-              {patient.created_at && new Date(patient.created_at).toLocaleDateString()}
+            <Detail label={t("profile.joined")}>
+              {patient.created_at && new Date(patient.created_at).toLocaleDateString(currentLocale())}
             </Detail>
-            {patient.is_ramadan_mode && <Detail label="Ramadan mode">On</Detail>}
+            {patient.is_ramadan_mode && <Detail label={t("profile.ramadanMode")}>{t("profile.on")}</Detail>}
           </dl>
           <Button variant="secondary" onClick={logout} icon={<LogOut size={16} aria-hidden />} className="mt-5">
-            Log out
+            {t("shell.logOut")}
           </Button>
         </Panel>
       </div>

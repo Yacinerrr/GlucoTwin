@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { Navigate } from "react-router-dom";
 import { useAuth } from "../context/Authcontext";
 import { LoadingBlock } from "./ui";
@@ -8,9 +9,10 @@ interface ProtectedRouteProps {
 
 export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
   const { isAuthenticated, isLoading } = useAuth();
+  const { t } = useTranslation();
 
   if (isLoading) {
-    return <LoadingBlock label="Signing you in" />;
+    return <LoadingBlock label={t("shell.signingIn")} />;
   }
 
   if (!isAuthenticated) {

@@ -129,3 +129,12 @@ tap targets throughout. Lint went from 17 errors to 6; the 6 left are in
 - **g/L units:** Profile → Preferences switches glucose between mg/dL and g/L (saved on the device, `context/SettingsContext.tsx`, `lib/units.ts`). Every reading, chart axis, range label, threshold and input follows it. The backend and the models still receive mg/dL; inputs are converted on the way in, and the profile's correction factor and target are converted when editing starts and back when saved.
 - **Hijri date:** Today and Ramadan show the Gregorian and Hijri dates (`lib/hijri.ts`, `components/brand/DateLine.tsx`), from the browser's Umm al-Qura calendar. Algeria fixes month starts by moon sighting, so the official date can differ by a day.
 - **Prayer times:** the Ramadan times form can fill Fajr (fast begins) and Maghrib (iftar) from aladhan.com, method 19 (Algeria), by city or wilaya, or by location rounded to about 1 km (`lib/prayerTimes.ts`, `lib/wilayas.ts`). The form says what is sent to that service. The times are still checked and saved by the user.
+
+## Arabic and French (branch `redesign`)
+
+- The app (every page behind login, plus the login page) is available in Arabic, French and English. Pick it under Profile > Preferences, or on the login page. The first visit follows the browser's language.
+- Arabic switches the whole layout to right-to-left. The glucose range band and the chart stay left to right, because they are number lines.
+- Times use the 24-hour clock in French and Arabic. Numbers keep Latin digits in Arabic, as Algerian labs and prescriptions write them, and use a decimal comma in French and Arabic (1,42 g/L). Typing a value accepts either a comma or a dot.
+- Strings live in `frontend/src/i18n/locales/`, one file per area, each with `en`, `fr` and `ar`. Arabic and French plural forms are included.
+- Not translated: the public home page (`/`), dish names returned by the meal scanner (they come from the model's labels), and error messages written by the backend.
+- The translations were written by Claude, not by a professional translator. A native Arabic and French speaker, ideally someone medical, should review them before real patients use the app.

@@ -1,12 +1,14 @@
+import { useTranslation } from "react-i18next";
 import { NavLink } from "react-router-dom";
 import { motion } from "motion/react";
 import { NAV_ITEMS } from "./navItems";
 
 /** Bottom tab bar for phones and tablets (below lg). */
 export function MobileTabBar() {
+  const { t } = useTranslation();
   return (
     <nav
-      aria-label="Main"
+      aria-label={t("nav.main")}
       className="fixed inset-x-0 bottom-0 z-30 border-t border-white/60 bg-paper/70 backdrop-blur-xl pb-[env(safe-area-inset-bottom)] lg:hidden">
       <ul className="mx-auto grid max-w-xl grid-cols-5">
         {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
@@ -33,7 +35,7 @@ export function MobileTabBar() {
                     )}
                     <Icon size={19} strokeWidth={isActive ? 2.2 : 1.8} aria-hidden />
                   </span>
-                  {label}
+                  {t(label)}
                 </>
               )}
             </NavLink>

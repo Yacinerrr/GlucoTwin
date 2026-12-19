@@ -1,33 +1,10 @@
 /* eslint-disable react-refresh/only-export-components */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { formatGlucose, fromUnit, toUnit, type GlucoseUnit } from "../lib/units";
+import i18n from "../i18n";
+import { loadSettings, saveSettings, type Language, type Settings } from "../lib/settingsStore";
+import { formatGlucose, fromUnit, inputGlucose, toUnit } from "../lib/units";
 
-export type Language = "en" | "fr" | "ar";
-
-export interface Settings {
-  unit: GlucoseUnit;
-  language: Language;
-  /** City or wilaya used for prayer times on the Ramadan page. */
-  city: string;
-}
-
-const STORAGE_KEY = "glucotwin.settings";
-const DEFAULTS: Settings = { unit: "mg/dL", language: "en", city: "" };
-
-function load(): Settings {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return DEFAULTS;
-    const s = JSON.parse(raw);
-    return {
-      unit: s.unit === "g/L" ? "g/L" : "mg/dL",
-      language: s.language === "fr" || s.language === "ar" ? s.language : "en",
-      city: typeof s.city === "string" ? s.city : "",
-    };
-  } catch {
-    return DEFAULTS;
-  }
-}
+export type { Language, Settings };
 
 interface SettingsValue extends Settings {
   update: (patch: Partial<Settings>) => void;
@@ -37,18 +14,21 @@ const SettingsContext = createContext<SettingsValue | null>(null);
 
 /** Device-level preferences, saved in this browser only. */
 export function SettingsProvider({ children }: { children: ReactNode }) {
-  const [settings, setSettings] = useState<Settings>(load);
+  const [settings, setSettings] = useState<Settings>(loadSettings);
 
   const update = useCallback((patch: Partial<Settings>) => {
+    // Switch now, so nothing renders a frame in the old language.
+    if (patch.language) void i18n.changeLanguage(patch.language);
     setSettings((prev) => {
       const next = { ...prev, ...patch };
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      saveSettings(next);
       return next;
     });
   }, []);
 
-  // Keep the document language and direction in step with the setting.
+  // Keep i18next, the document language and the direction in step.
   useEffect(() => {
+    void i18n.changeLanguage(settings.language);
     document.documentElement.lang = settings.language === "ar" ? "ar-DZ" : settings.language;
     document.documentElement.dir = settings.language === "ar" ? "rtl" : "ltr";
   }, [settings.language]);
@@ -65,14 +45,17 @@ export function useSettings() {
 
 /** Formatting helpers for the chosen glucose unit. */
 export function useUnit() {
-  const { unit } = useSettings();
+  const { unit, language } = useSettings();
   return useMemo(
     () => ({
       unit,
       fmt: (mgdl: number) => formatGlucose(mgdl, unit),
+      input: (mgdl: number) => inputGlucose(mgdl, unit),
       toUnit: (mgdl: number) => toUnit(mgdl, unit),
       fromUnit: (value: number) => fromUnit(value, unit),
     }),
-    [unit],
+    // language: display formatting follows it (1.42 / 1,42).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [unit, language],
   );
 }

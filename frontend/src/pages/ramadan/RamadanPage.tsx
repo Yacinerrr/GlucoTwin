@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+import i18n from "../../i18n";
 import { DateLine } from "../../components/brand/DateLine";
 import { useUnit } from "../../context/SettingsContext";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
@@ -11,7 +13,7 @@ import { Crescent, FastArch, Lantern, Stars, StarMark, ZelligeBand } from "./orn
 import { useGlucoseData } from "../../context/GlucoseDataContext";
 import {
   STATUS_FILL,
-  STATUS_LABEL,
+  statusLabel,
   STATUS_TEXT,
   classify,
   formatTime,
@@ -57,8 +59,8 @@ function duration(ms: number) {
   const total = Math.max(0, Math.round(ms / 60000));
   const h = Math.floor(total / 60);
   const m = total % 60;
-  if (h === 0) return `${m} min`;
-  return m ? `${h} h ${m} min` : `${h} h`;
+  if (h === 0) return i18n.t("ramadan.duration.m", { m });
+  return m ? i18n.t("ramadan.duration.hm", { h, m }) : i18n.t("ramadan.duration.h", { h });
 }
 
 function useNow(intervalMs = 30000) {
@@ -89,6 +91,7 @@ function TimesForm({
   const [lookup, setLookup] = useState<"idle" | "location" | "city">("idle");
   const [filled, setFilled] = useState<FastTimesResult | null>(null);
   const [lookupError, setLookupError] = useState<string | null>(null);
+  const { t } = useTranslation();
 
   const fill = async (kind: "location" | "city") => {
     setLookup(kind);
@@ -108,7 +111,7 @@ function TimesForm({
       setFilled(r);
       setError(null);
     } catch (err) {
-      setLookupError(err instanceof Error ? err.message : "Couldn't get prayer times.");
+      setLookupError(err instanceof Error ? err.message : t("ramadan.fill.failed"));
     } finally {
       setLookup("idle");
     }
@@ -117,11 +120,11 @@ function TimesForm({
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!suhur || !iftar) {
-      setError("Enter both times.");
+      setError(t("ramadan.form.both"));
       return;
     }
     if (iftar <= suhur) {
-      setError("Iftar must be later in the day than the end of suhur.");
+      setError(t("ramadan.form.order"));
       return;
     }
     onSave({ suhur, iftar });
@@ -130,11 +133,9 @@ function TimesForm({
   return (
     <form onSubmit={submit}>
       <div className="mb-6 rounded-[18px] border border-mint-2 bg-mint/60 p-4">
-        <p className="font-medium text-forest">Fill from today's prayer times</p>
+        <p className="font-medium text-forest">{t("ramadan.fill.title")}</p>
         <p className="mt-1 text-sm text-ink-2">
-          Fajr and Maghrib by the Algerian Ministry of Religious Affairs
-          method, from aladhan.com. Your city, or your location rounded to
-          about 1 km, is sent to that service.
+          {t("ramadan.fill.body")}
         </p>
         <div className="mt-3 flex flex-wrap items-end gap-3">
           <Button
@@ -143,11 +144,11 @@ function TimesForm({
             disabled={lookup !== "idle"}
             onClick={() => fill("location")}
             icon={<LocateFixed size={16} aria-hidden />}>
-            Use my location
+            {t("ramadan.fill.useLocation")}
           </Button>
           <div className="flex min-w-0 flex-1 items-end gap-2">
             <TextField
-              label="Or your city or wilaya"
+              label={t("ramadan.fill.city")}
               list="dz-wilayas"
               autoComplete="address-level2"
               value={city}
@@ -159,7 +160,7 @@ function TimesForm({
               busy={lookup === "city"}
               disabled={lookup !== "idle" || city.trim() === ""}
               onClick={() => fill("city")}>
-              Find
+              {t("ramadan.fill.find")}
             </Button>
           </div>
           <datalist id="dz-wilayas">
@@ -171,8 +172,7 @@ function TimesForm({
         <div aria-live="polite">
           {filled && (
             <p className="mt-3 text-sm text-range-strong">
-              Filled for {filled.place}: Fajr {filled.suhur}, Maghrib {filled.iftar}.
-              Imsak, the precautionary stop, is {filled.imsak}. Check the times, then save.
+              {t("ramadan.fill.filled", { place: filled.place, fajr: filled.suhur, maghrib: filled.iftar, imsak: filled.imsak })}
             </p>
           )}
           {lookupError && (
@@ -184,20 +184,20 @@ function TimesForm({
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField
-          label="Fast begins (end of suhur)"
+          label={t("ramadan.form.begins")}
           type="time"
           required
           value={suhur}
           onChange={(e) => setSuhur(e.target.value)}
-          hint="Imsak or Fajr time where you live"
+          hint={t("ramadan.form.beginsHint")}
         />
         <TextField
-          label="Fast ends (iftar)"
+          label={t("ramadan.form.ends")}
           type="time"
           required
           value={iftar}
           onChange={(e) => setIftar(e.target.value)}
-          hint="Maghrib time where you live"
+          hint={t("ramadan.form.endsHint")}
         />
       </div>
       {error && (
@@ -206,16 +206,15 @@ function TimesForm({
         </Notice>
       )}
       <div className="mt-5 flex flex-wrap gap-3">
-        <Button type="submit">Save times</Button>
+        <Button type="submit">{t("ramadan.form.save")}</Button>
         {onCancel && (
           <Button variant="secondary" onClick={onCancel}>
-            Cancel
+            {t("shell.cancel")}
           </Button>
         )}
       </div>
       <p className="mt-3 text-sm text-ink-3">
-        Saved on this device only. Times shift by a minute or two each day, so
-        update them every few days.
+        {t("ramadan.form.note")}
       </p>
     </form>
   );
@@ -225,16 +224,16 @@ function TimesForm({
 
 function RamadanHero({ times, onEdit }: { times: FastTimes | null; onEdit: () => void }) {
   const now = useNow();
+  const { t } = useTranslation();
   let progress = 0;
   let body;
 
   if (!times) {
     body = (
       <>
-        <p className="mt-6 text-2xl font-semibold text-paper">Set today's fasting times</p>
+        <p className="mt-6 text-2xl font-semibold text-paper">{t("ramadan.setTitle")}</p>
         <p className="mt-2 max-w-md text-paper/75">
-          Enter when your fast begins and ends. The arch fills as the day goes
-          on, and your readings during the fast are listed below.
+          {t("ramadan.setBody")}
         </p>
       </>
     );
@@ -251,39 +250,39 @@ function RamadanHero({ times, onEdit }: { times: FastTimes | null; onEdit: () =>
 
     body = fasting ? (
       <>
-        <p className="mt-6 font-medium text-[#f2c46b]">Fasting now</p>
+        <p className="mt-6 font-medium text-[#f2c46b]">{t("ramadan.fastingNow")}</p>
         <p className="mt-1 text-[clamp(2.6rem,7vw,4rem)] font-semibold leading-none tracking-[-0.03em] text-paper tabular">
           {duration(end.getTime() - now.getTime())}
         </p>
-        <p className="mt-2 text-paper/75">until iftar at {times.iftar}</p>
+        <p className="mt-2 text-paper/75">{t("ramadan.untilIftar", { time: times.iftar })}</p>
         <div
           className="mt-6 h-2.5 max-w-md overflow-hidden rounded-full bg-white/15"
           role="progressbar"
-          aria-label="Fast completed"
+          aria-label={t("ramadan.fastCompleted")}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={Math.round(progress * 100)}>
           <motion.div
-            className="h-full rounded-full bg-gradient-to-r from-[#e39a2d] to-[#f6e3b0]"
+            className="h-full rounded-full bg-gradient-to-r from-[#e39a2d] to-[#f6e3b0] rtl:bg-gradient-to-l"
             initial={{ width: 0 }}
             animate={{ width: `${progress * 100}%` }}
             transition={{ duration: 1.6, ease: [0.22, 1, 0.36, 1], delay: 0.3 }}
           />
         </div>
         <div className="mt-2 flex max-w-md justify-between text-sm text-paper/60 tabular">
-          <span>Began {times.suhur}</span>
-          <span>Iftar {times.iftar}</span>
+          <span>{t("ramadan.began", { time: times.suhur })}</span>
+          <span>{t("ramadan.iftarAt", { time: times.iftar })}</span>
         </div>
       </>
     ) : (
       <>
         <p className="mt-6 font-medium text-[#f2c46b]">
-          {now >= end ? "Today's fast is complete" : "Not fasting yet"}
+          {now >= end ? t("ramadan.complete") : t("ramadan.notYet")}
         </p>
         <p className="mt-1 text-[clamp(2.2rem,6vw,3.25rem)] font-semibold leading-none tracking-[-0.03em] text-paper tabular">
           {duration(nextStart.getTime() - now.getTime())}
         </p>
-        <p className="mt-2 text-paper/75">until the next fast begins at {times.suhur}</p>
+        <p className="mt-2 text-paper/75">{t("ramadan.untilNext", { time: times.suhur })}</p>
       </>
     );
   }
@@ -305,7 +304,7 @@ function RamadanHero({ times, onEdit }: { times: FastTimes | null; onEdit: () =>
             </p>
           </div>
           <h1 id="ramadan-title" className="mt-4 text-[2.25rem] font-semibold leading-[1.05] tracking-[-0.03em] md:text-[2.75rem]">
-            Ramadan
+            {t("ramadan.title")}
           </h1>
           <DateLine inverse className="mt-2 text-sm text-paper/70" />
           {body}
@@ -315,7 +314,7 @@ function RamadanHero({ times, onEdit }: { times: FastTimes | null; onEdit: () =>
               onClick={onEdit}
               icon={<Pencil size={15} aria-hidden />}
               className="mt-7 border-white/25 bg-white/5 text-paper hover:bg-white/15">
-              Edit times
+              {t("ramadan.editTimes")}
             </Button>
           )}
         </div>
@@ -326,7 +325,7 @@ function RamadanHero({ times, onEdit }: { times: FastTimes | null; onEdit: () =>
           {times && (
             <p className="absolute inset-x-0 bottom-4 text-center text-xs font-medium text-[#08202a] sm:bottom-6 sm:text-sm">
               <span className="rounded-full bg-[#fbe7b2]/90 px-2.5 py-1 tabular">
-                {Math.round(progress * 100)}% of the fast
+                {t("ramadan.percentOfFast", { p: Math.round(progress * 100) })}
               </span>
             </p>
           )}
@@ -334,10 +333,10 @@ function RamadanHero({ times, onEdit }: { times: FastTimes | null; onEdit: () =>
       </div>
 
       {/* Lanterns hang from the top edge, beside the arch */}
-      <Lantern className="pointer-events-none absolute top-3 right-[1.5%] hidden w-16 sm:block" chain={40} delay={0.4} />
-      <Lantern className="pointer-events-none absolute top-3 right-[29%] hidden w-14 md:block" chain={18} delay={1.3} swing={4} />
-      <Lantern className="pointer-events-none absolute top-3 left-[47%] hidden w-11 lg:block" chain={70} delay={2.1} swing={2.5} />
-      <Lantern className="pointer-events-none absolute top-3 right-3 w-12 sm:hidden" chain={20} delay={0.6} />
+      <Lantern className="pointer-events-none absolute top-3 end-[1.5%] hidden w-16 sm:block" chain={40} delay={0.4} />
+      <Lantern className="pointer-events-none absolute top-3 end-[29%] hidden w-14 md:block" chain={18} delay={1.3} swing={4} />
+      <Lantern className="pointer-events-none absolute top-3 start-[47%] hidden w-11 lg:block" chain={70} delay={2.1} swing={2.5} />
+      <Lantern className="pointer-events-none absolute top-3 end-3 w-12 sm:hidden" chain={20} delay={0.6} />
     </motion.section>
   );
 }
@@ -347,6 +346,7 @@ function RamadanHero({ times, onEdit }: { times: FastTimes | null; onEdit: () =>
 function FastReadings({ times }: { times: FastTimes }) {
   const { readings, subjectId, canLog, openLog } = useGlucoseData();
   const { fmt, unit } = useUnit();
+  const { t } = useTranslation();
   const now = useNow();
   const start = at(now, times.suhur);
   const end = at(now, times.iftar);
@@ -365,28 +365,27 @@ function FastReadings({ times }: { times: FastTimes }) {
 
   return (
     <Panel
-      title="Readings during today's fast"
-      description={`From ${times.suhur} to ${now < end ? "now" : times.iftar}.`}>
+      title={t("ramadan.readings.title")}
+      description={t("ramadan.readings.range", { from: times.suhur, to: now < end ? t("ramadan.readings.now") : times.iftar })}>
       {subjectId === null ? (
-        <EmptyState title="Choose a patient">Use the patient menu at the top.</EmptyState>
+        <EmptyState title={t("ramadan.readings.choosePatient")}>{t("ramadan.readings.choosePatientBody")}</EmptyState>
       ) : now < start ? (
-        <EmptyState title="Today's fast hasn't started">
-          Readings logged after {times.suhur} will appear here.
+        <EmptyState title={t("ramadan.readings.notStarted")}>
+          {t("ramadan.readings.notStartedBody", { time: times.suhur })}
         </EmptyState>
       ) : during.length === 0 ? (
         <EmptyState
-          title="No readings during this fast"
-          action={canLog ? <Button onClick={openLog}>Log a reading</Button> : undefined}>
-          Checking during the fast is allowed and doesn't break it. It's the
-          only way to catch a low in time.
+          title={t("ramadan.readings.none")}
+          action={canLog ? <Button onClick={openLog}>{t("ramadan.readings.logReading")}</Button> : undefined}>
+          {t("ramadan.readings.noneBody")}
         </EmptyState>
       ) : (
         <>
           {(lows > 0 || highs > 0) && (
             <Notice tone="error" icon={<AlertTriangle size={16} />} className="mb-4">
-              {lows > 0 && `${lows} ${lows === 1 ? "reading was" : "readings were"} below ${fmt(BREAK_LOW)} ${unit}. `}
-              {highs > 0 && `${highs} ${highs === 1 ? "reading was" : "readings were"} above ${fmt(BREAK_HIGH)} ${unit}. `}
-              Guidelines advise breaking the fast at these levels.
+              {lows > 0 && `${t("ramadan.readings.lows", { count: lows, value: fmt(BREAK_LOW), unit })} `}
+              {highs > 0 && `${t("ramadan.readings.highs", { count: highs, value: fmt(BREAK_HIGH), unit })} `}
+              {t("ramadan.readings.advise")}
             </Notice>
           )}
           <ul className="divide-y divide-line">
@@ -401,7 +400,7 @@ function FastReadings({ times }: { times: FastTimes }) {
                       {fmt(r.value)}
                     </span>
                     <span className="text-sm text-ink-2">{unit}</span>
-                    <span className="sr-only">{STATUS_LABEL[s]}</span>
+                    <span className="sr-only">{statusLabel(s)}</span>
                   </span>
                 </li>
               );
@@ -417,36 +416,33 @@ function FastReadings({ times }: { times: FastTimes }) {
 
 function Guidance() {
   const { fmt, unit } = useUnit();
+  const { t } = useTranslation();
   return (
     <Panel
       className="overflow-hidden pt-0 md:pt-0"
       title={
         <>
           <ZelligeBand height={14} className="-mx-5 mb-5 block w-[calc(100%+2.5rem)] md:-mx-6 md:w-[calc(100%+3rem)]" />
-          Fasting safely with diabetes
+          {t("ramadan.guide.title")}
         </>
       }
-      description="General guidance from the IDF-DAR Diabetes and Ramadan guidelines. It isn't personal advice.">
+      description={t("ramadan.guide.desc")}>
       <ul className="space-y-3 text-[15px] text-ink">
         <li className="flex gap-3">
           <StarMark className="mt-0.5 size-4 shrink-0" />
-          Break the fast if glucose falls below {fmt(BREAK_LOW)} {unit} or rises
-          above {fmt(BREAK_HIGH)} {unit}, or if you feel unwell.
+          {t("ramadan.guide.break", { low: fmt(BREAK_LOW), high: fmt(BREAK_HIGH), unit })}
         </li>
         <li className="flex gap-3">
           <StarMark className="mt-0.5 size-4 shrink-0" />
-          Check several times a day: before suhur, mid-morning, mid-afternoon,
-          before iftar and two hours after it.
+          {t("ramadan.guide.check")}
         </li>
         <li className="flex gap-3">
           <StarMark className="mt-0.5 size-4 shrink-0" />
-          Agree any change to your insulin doses or timing with your doctor
-          before Ramadan begins.
+          {t("ramadan.guide.doctor")}
         </li>
         <li className="flex gap-3">
           <StarMark className="mt-0.5 size-4 shrink-0" />
-          Eat suhur as late as possible, and drink plenty of water between
-          iftar and suhur.
+          {t("ramadan.guide.eat")}
         </li>
       </ul>
     </Panel>
@@ -458,6 +454,7 @@ function Guidance() {
 export function RamadanPage() {
   const [times, setTimes] = useState<FastTimes | null>(loadTimes);
   const [editing, setEditing] = useState(false);
+  const { t } = useTranslation();
 
   const save = (t: FastTimes) => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(t));
@@ -472,8 +469,8 @@ export function RamadanPage() {
         <div className="grid content-start gap-5">
           {(!times || editing) && (
             <Panel
-              title={times ? "Edit fasting times" : "Set your fasting times"}
-              description="Enter today's times for where you live. The countdown and the readings below use them.">
+              title={times ? t("ramadan.form.editTitle") : t("ramadan.form.setTitle")}
+              description={t("ramadan.form.desc")}>
               <TimesForm
                 initial={times}
                 onSave={save}

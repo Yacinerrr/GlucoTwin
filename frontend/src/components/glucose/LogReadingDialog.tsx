@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { useUnit } from "../../context/SettingsContext";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { motion } from "motion/react";
@@ -40,6 +41,7 @@ export function LogReadingDialog() {
   }, [isLogOpen]);
 
   const { unit, fmt, fromUnit, toUnit } = useUnit();
+  const { t } = useTranslation();
   // Typed in the chosen unit; stored and checked in mg/dL.
   const numeric = fromUnit(Number(value));
   const valid = value !== "" && numeric >= 40 && numeric <= 400;
@@ -47,7 +49,7 @@ export function LogReadingDialog() {
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!valid) {
-      setError(`Enter a value between ${fmt(40)} and ${fmt(400)} ${unit}.`);
+      setError(t("glucose.rangeError", { min: fmt(40), max: fmt(400), unit }));
       return;
     }
     setSaving(true);
@@ -64,7 +66,7 @@ export function LogReadingDialog() {
       setError(
         typeof detail === "string"
           ? detail
-          : "Couldn't save the reading. Check your connection and try again.",
+          : t("glucose.saveError"),
       );
     } finally {
       setSaving(false);
@@ -87,16 +89,16 @@ export function LogReadingDialog() {
           <div className="mb-5 flex items-start justify-between gap-4">
             <div>
               <h2 id="log-reading-title" className="text-lg font-semibold">
-                Log a reading
+                {t("glucose.dialogTitle")}
               </h2>
               <p className="mt-1 text-sm text-ink-2">
-                From your meter or sensor, in {unit}.
+                {t("glucose.dialogHint", { unit })}
               </p>
             </div>
             <button
               type="button"
               onClick={closeLog}
-              aria-label="Close"
+              aria-label={t("shell.close")}
               className="-m-2 grid size-11 place-items-center rounded-control text-ink-2 hover:bg-line">
               <X size={18} />
             </button>
@@ -104,7 +106,7 @@ export function LogReadingDialog() {
 
           <div className="space-y-4">
             <TextField
-              label="Glucose"
+              label={t("glucose.field")}
               type="number"
               inputMode="decimal"
               min={toUnit(40)}
@@ -119,7 +121,7 @@ export function LogReadingDialog() {
             />
             <RangeBand value={valid ? numeric : null} size="sm" showScale />
             <TextField
-              label="Time"
+              label={t("glucose.time")}
               type="datetime-local"
               required
               value={time}
@@ -131,10 +133,10 @@ export function LogReadingDialog() {
 
           <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
             <Button variant="secondary" onClick={closeLog}>
-              Cancel
+              {t("shell.cancel")}
             </Button>
             <Button type="submit" busy={saving}>
-              Save reading
+              {t("glucose.save")}
             </Button>
           </div>
         </motion.form>

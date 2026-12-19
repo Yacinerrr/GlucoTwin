@@ -1,3 +1,5 @@
+import { useTranslation } from "react-i18next";
+import { currentLocale } from "../../i18n";
 import { useEffect, useState, type ReactNode } from "react";
 import { Check, Copy, LogOut, RefreshCw } from "lucide-react";
 import { doctorAPI } from "../../services/api";
@@ -34,16 +36,18 @@ interface DoctorProfileProps {
 }
 
 function Detail({ label, children }: { label: string; children: ReactNode }) {
+  const { t } = useTranslation();
   return (
     <div>
       <dt className="text-sm text-ink-2">{label}</dt>
-      <dd className="mt-0.5 text-ink">{children || <span className="text-ink-3">Not set</span>}</dd>
+      <dd className="mt-0.5 text-ink">{children || <span className="text-ink-3">{t("profile.notSet")}</span>}</dd>
     </div>
   );
 }
 
 export default function DoctorProfile({ doctor }: DoctorProfileProps) {
   const { logout } = useAuth();
+  const { t } = useTranslation();
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [copiedCode, setCopiedCode] = useState(false);
@@ -66,7 +70,7 @@ export default function DoctorProfile({ doctor }: DoctorProfileProps) {
       setCopiedCode(true);
       setTimeout(() => setCopiedCode(false), 2000);
     } catch {
-      setError("Couldn't copy. Select the code and copy it by hand.");
+      setError(t("profile.invite.copyError"));
     }
   };
 
@@ -76,11 +80,11 @@ export default function DoctorProfile({ doctor }: DoctorProfileProps) {
       setError(null);
       const result = await doctorAPI.regenerateInviteCode();
       setInviteCode(result.invite_code);
-      setNotice("New invite code created. The old code no longer works.");
+      setNotice(t("profile.invite.created"));
       setTimeout(() => setNotice(null), 5000);
     } catch (err) {
       console.error("Error regenerating code:", err);
-      setError("Couldn't create a new invite code. Try again.");
+      setError(t("profile.invite.createError"));
     } finally {
       setRegenerating(false);
     }
@@ -88,12 +92,12 @@ export default function DoctorProfile({ doctor }: DoctorProfileProps) {
 
   return (
     <>
-      <PageHeader title="Profile" description="Your details and the code patients use to link to you." />
+      <PageHeader title={t("profile.title")} description={t("profile.doctorDesc")} />
 
       <div className="grid gap-5 lg:grid-cols-2">
-        <Panel title="Invite code" description="Patients enter this code on their profile to link to you.">
+        <Panel title={t("profile.invite.title")} description={t("profile.invite.desc")}>
           <p className="select-all text-4xl font-semibold tracking-[0.08em] tabular text-ink">
-            {inviteCode || "None yet"}
+            {inviteCode || t("profile.invite.none")}
           </p>
           <div className="mt-5 flex flex-wrap gap-3">
             <Button
@@ -101,44 +105,44 @@ export default function DoctorProfile({ doctor }: DoctorProfileProps) {
               onClick={handleCopyCode}
               disabled={!inviteCode}
               icon={copiedCode ? <Check size={16} aria-hidden /> : <Copy size={16} aria-hidden />}>
-              {copiedCode ? "Copied" : "Copy code"}
+              {copiedCode ? t("profile.invite.copied") : t("profile.invite.copy")}
             </Button>
             <Button
               variant="quiet"
               onClick={handleRegenerateCode}
               busy={regenerating}
               icon={<RefreshCw size={16} aria-hidden />}>
-              Create a new code
+              {t("profile.invite.regenerate")}
             </Button>
           </div>
           {notice && <Notice tone="success" className="mt-4">{notice}</Notice>}
           {error && <Notice tone="error" className="mt-4">{error}</Notice>}
         </Panel>
 
-        <Panel title="About you">
+        <Panel title={t("profile.about")}>
           <dl className="grid gap-4 sm:grid-cols-2">
-            <Detail label="Full name">Dr. {doctor.full_name}</Detail>
-            <Detail label="Email">{doctor.email}</Detail>
-            <Detail label="Specialty">{doctor.specialty}</Detail>
-            <Detail label="Hospital">{doctor.hospital}</Detail>
-            <Detail label="Phone">{doctor.phone}</Detail>
-            <Detail label="Joined">
-              {doctor.created_at && new Date(doctor.created_at).toLocaleDateString()}
+            <Detail label={t("profile.fullName")}>{t("profile.doctor.drName", { name: doctor.full_name })}</Detail>
+            <Detail label={t("profile.email")}>{doctor.email}</Detail>
+            <Detail label={t("profile.doctor.specialty")}>{doctor.specialty}</Detail>
+            <Detail label={t("profile.doctor.hospital")}>{doctor.hospital}</Detail>
+            <Detail label={t("profile.doctor.phone")}>{doctor.phone && <span dir="ltr">{doctor.phone}</span>}</Detail>
+            <Detail label={t("profile.joined")}>
+              {doctor.created_at && new Date(doctor.created_at).toLocaleDateString(currentLocale())}
             </Detail>
           </dl>
           <p className="mt-4 text-sm text-ink-3">
-            Editing doctor details isn't available yet.
+            {t("profile.doctorEditLater")}
           </p>
         </Panel>
 
         <Panel
-          title="Linked patients"
-          description={loadingPatients ? undefined : `${patients.length} ${patients.length === 1 ? "patient" : "patients"}`}>
+          title={t("profile.linkedPatients")}
+          description={loadingPatients ? undefined : t("profile.patients", { count: patients.length })}>
           {loadingPatients ? (
             <LoadingBlock />
           ) : patients.length === 0 ? (
-            <EmptyState title="No linked patients yet">
-              Share your invite code with a patient to link them.
+            <EmptyState title={t("profile.noPatients")}>
+              {t("profile.noPatientsBody")}
             </EmptyState>
           ) : (
             <ul className="divide-y divide-line">
@@ -146,7 +150,7 @@ export default function DoctorProfile({ doctor }: DoctorProfileProps) {
                 <li key={p.id} className="flex flex-wrap items-baseline justify-between gap-x-4 py-3">
                   <span className="font-medium text-ink">{p.full_name}</span>
                   <span className="text-sm text-ink-2">
-                    {p.diabetes_type?.replace("type", "Type ") || p.email}
+                    {p.diabetes_type ? t(`profile.type.${p.diabetes_type}`, { defaultValue: p.diabetes_type }) : p.email}
                   </span>
                 </li>
               ))}
@@ -154,9 +158,9 @@ export default function DoctorProfile({ doctor }: DoctorProfileProps) {
           )}
         </Panel>
 
-        <Panel title="Account">
+        <Panel title={t("profile.account")}>
           <Button variant="secondary" onClick={logout} icon={<LogOut size={16} aria-hidden />}>
-            Log out
+            {t("shell.logOut")}
           </Button>
         </Panel>
       </div>

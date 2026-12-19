@@ -1,9 +1,11 @@
+import { useTranslation } from "react-i18next";
 import { useAuth } from "../../context/Authcontext";
 import { useCurrentPatient } from "../../context/CurrentPatientContext";
 
 /** Doctors only: choose which linked patient the app is showing. */
 export function CurrentPatientTab() {
   const { user } = useAuth();
+  const { t } = useTranslation();
   const { currentPatient, patients, setCurrentPatient, isLoadingPatients } =
     useCurrentPatient();
 
@@ -14,7 +16,7 @@ export function CurrentPatientTab() {
   return (
     <div className="flex min-w-0 items-center gap-2">
       <label htmlFor="current-patient" className="shrink-0 text-sm text-ink-2">
-        Patient
+        {t("shell.patient")}
       </label>
       <select
         id="current-patient"
@@ -26,12 +28,12 @@ export function CurrentPatientTab() {
         }}
         className="min-h-11 min-w-0 max-w-[14rem] truncate rounded-control border border-mist bg-surface px-3 text-[15px] font-medium text-ink hover:border-ink-3 focus:border-ink focus:outline-none">
         {isLoadingPatients ? (
-          <option value="">Loading patients</option>
+          <option value="">{t("shell.loadingPatients")}</option>
         ) : patients.length === 0 ? (
-          <option value="">No linked patients</option>
+          <option value="">{t("shell.noLinkedPatients")}</option>
         ) : (
           <>
-            <option value="">Choose a patient</option>
+            <option value="">{t("shell.choosePatient")}</option>
             {patients.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.full_name}

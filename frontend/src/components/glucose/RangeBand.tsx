@@ -41,7 +41,7 @@ export function RangeBand({
   const pos = value === null ? null : scalePercent(value);
 
   return (
-    <div className={className}>
+    <div className={className} dir="ltr">
       <div className={`relative ${lg ? "py-[5px]" : "py-[3px]"}`}>
         <div className={`relative ${track} rounded-full bg-mist/70`}>
           <div

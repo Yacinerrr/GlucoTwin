@@ -1,8 +1,10 @@
+import { useTranslation } from "react-i18next";
+import { currentLocale } from "../../i18n";
 import { useUnit } from "../../context/SettingsContext";
 import { useGlucoseData } from "../../context/GlucoseDataContext";
 import {
   STATUS_FILL,
-  STATUS_LABEL,
+  statusLabel,
   classify,
   timeAgo,
 } from "../../lib/glucose";
@@ -11,6 +13,7 @@ import {
 export function ReadingChip() {
   const { latest, status, subjectId } = useGlucoseData();
   const { fmt, unit } = useUnit();
+  const { t } = useTranslation();
 
   if (subjectId === null) return null;
 
@@ -30,14 +33,14 @@ export function ReadingChip() {
   return (
     <span
       className="inline-flex items-center gap-2 text-sm"
-      title={`${STATUS_LABEL[s]}, recorded ${latest.at.toLocaleString()}`}>
+      title={t("glucose.recorded", { status: statusLabel(s), when: latest.at.toLocaleString(currentLocale(), { hourCycle: "h23" }) })}>
       <span className={`size-2.5 rounded-full ${STATUS_FILL[s]}`} aria-hidden />
       <span className="font-semibold tabular text-ink">
         {fmt(latest.value)}
       </span>
       <span className="text-ink-2">{unit}</span>
       <span className="hidden text-ink-3 sm:inline">{timeAgo(latest.at)}</span>
-      <span className="sr-only">{STATUS_LABEL[s]}</span>
+      <span className="sr-only">{statusLabel(s)}</span>
     </span>
   );
 }
