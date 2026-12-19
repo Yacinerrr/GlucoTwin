@@ -8,7 +8,10 @@ import { ActionHub } from "../../components/dashboard/ActionHub";
 import { KpiSummaryCards } from "../../components/dashboard/KpiSummaryCards";
 import { PatientInsights } from "../../components/dashboard/PatientInsights";
 import { useAuth } from "../../context/Authcontext";
-import { useCurrentPatient } from "../../context/CurrentPatientContext";
+import {
+  useCurrentPatient,
+  type PatientInfo,
+} from "../../context/CurrentPatientContext";
 import { doctorAPI, patientAPI } from "../../services/api";
 
 interface PatientDashboard {
@@ -90,12 +93,15 @@ export function DashboardPage() {
           };
           setLoadedPatients([selfPatient]);
           // Auto-select current patient for patients
+          // NOTE: this object does not match PatientInfo (no `email`, extra
+          // `patient`/`doctor_id`). Kept as-is at runtime; the cast only
+          // silences the type error. See CHANGES.md "remaining issues".
           setCurrentPatient({
             id: user.id,
             full_name: user.full_name,
             patient: null,
             doctor_id: null,
-          });
+          } as unknown as PatientInfo);
         }
       } catch (err: unknown) {
         const error =

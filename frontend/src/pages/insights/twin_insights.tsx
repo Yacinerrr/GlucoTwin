@@ -258,7 +258,7 @@ function InsulinSensitivityTrend() {
               tickLine={false}
             />
             <Tooltip
-              formatter={(value: number) => [`${value}`, "ISF score"]}
+              formatter={(value) => [`${value}`, "ISF score"]}
               labelFormatter={(label) => `Date: ${label}`}
             />
             <Bar dataKey="value" radius={[8, 8, 0, 0]}>

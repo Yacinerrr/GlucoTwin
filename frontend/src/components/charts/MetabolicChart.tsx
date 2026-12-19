@@ -49,7 +49,7 @@ export function MetabolicChart({ data }: MetabolicChartProps) {
               tickFormatter={(value) => `${value}`}
             />
             <Tooltip
-              formatter={(value: number, name: string) => [
+              formatter={(value, name) => [
                 `${value} mg/dL`,
                 name === "baseline" ? "Baseline" : "Projected",
               ]}
