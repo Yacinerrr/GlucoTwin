@@ -25,6 +25,7 @@ venv/
 .env
 .env.*
 *.env
+!.env.example
 
 # =========================
 # IDE / Editor
@@ -93,3 +94,9 @@ temp/
 .cache/
 dist/
 build/
+*.tsbuildinfo
+
+# =========================
+# Downloaded model bundles (raw zips kept locally, not committed)
+# =========================
+_archive/downloads/
