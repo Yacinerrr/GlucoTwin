@@ -138,3 +138,9 @@ tap targets throughout. Lint went from 17 errors to 6; the 6 left are in
 - Strings live in `frontend/src/i18n/locales/`, one file per area, each with `en`, `fr` and `ar`. Arabic and French plural forms are included.
 - Not translated: the public home page (`/`), dish names returned by the meal scanner (they come from the model's labels), and error messages written by the backend.
 - The translations were written by Claude, not by a professional translator. A native Arabic and French speaker, ideally someone medical, should review them before real patients use the app.
+
+## Clean-up for GitHub (branch `redesign`)
+
+- `_archive/` is no longer tracked: it was removed from the repository and added to `.gitignore`. The files are still on the original machine, and the commits before this one still contain them, so nothing is lost.
+- New documentation in `docs/`: setup, architecture, API, AI models and frontend. The root `README.md` was rewritten as an overview that links to them.
+- `frontend/README.md` replaced the Vite template text with a pointer to the docs.

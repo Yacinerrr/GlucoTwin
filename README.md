@@ -1,143 +1,108 @@
 # GlucoTwin
 
-A diabetes-management web app: patients and doctors, glucose and insulin
-logging, and three AI models:
+A diabetes companion for Algerian patients and their doctors. Patients log glucose readings and insulin doses, see where each reading sits in their target range, get an 8-hour glucose forecast, scan a meal photo to identify the dish, and follow their fast safely during Ramadan. Doctors link to their patients and follow the same data.
 
-| Model | What it does | Code | Weights (not in git) |
-|---|---|---|---|
-| 1 | LSTM glucose forecast (next 8 h) | `ai/model1/` | `ai/saved_models/glucose_lstm.pt` + `ai/data/processed/scalers/*.pkl` |
-| 2 | Meal photo → dish (Food-101 + 7 Algerian dishes), EfficientNet-B0 | `backend/app/routes/predict.py` | `ai/model2/weights/*.pth` |
-| 3 | SAC reinforcement-learning insulin dose | `ai/model3/` | `ai/model3/models_sac/best/best_model.zip` (in git) |
+> **Not a medical device.** GlucoTwin is a research prototype. Forecasts and dose suggestions are advisory and must not replace a care team's judgment.
 
-> Not a medical device. Recommendations are advisory only.
-> The original project pitch is kept in `_archive/README-original.md`.
+## Features
 
-## Structure
+**For patients**
+- **Today:** the latest reading on a range band (70–180 mg/dL), a 24-hour chart, and the forecast once there's enough history.
+- **Log a reading** from any page.
+- **Meals:** take a photo and the scanner names the dish, from 101 international dishes or 7 Algerian dishes (couscous, chakhchoukha, rechta, tajine, lham lahlou and more).
+- **Insulin:** a dose suggestion, dose history, and time in range.
+- **Ramadan:** a countdown to iftar, suhur and iftar times filled from your wilaya or location, readings taken during the fast, and safety guidance.
+- **Profile:** personal details, insulin settings, and a link to your doctor by invite code.
+
+**For doctors**
+- A patient list sorted by who needs attention, with each patient's data one click away.
+- An invite code that patients enter to link to you.
+
+**Made for Algeria**
+- Arabic (right-to-left), French and English.
+- Glucose in g/L, as Algerian labs write it, or in mg/dL.
+- The Hijri date next to the Gregorian one.
+- A zellige-inspired visual style.
+
+## How it fits together
 
 ```
-GlucoTwin/
-├── backend/                FastAPI API (Python 3.11)
-│   ├── app/                main.py, config.py, database.py, models/, schemas/, routes/, utils/
-│   ├── requirements.txt    the single Python manifest (backend + all AI code)
-│   └── .env.example
-├── frontend/               React 19 + Vite 8 + TypeScript + Tailwind 4
-│   └── .env.example
-├── ai/
-│   ├── model1/             LSTM: data generation, preprocessing, training, inference
-│   ├── model2/weights/     meal-scanner weights (you provide)
-│   ├── model3/             SAC env, training, evaluation, Streamlit demo
-│   ├── saved_models/       model1 weights (you provide)
-│   └── data/               model1 data + scalers (you provide)
-├── _archive/               files moved out of the way (nothing was deleted)
-└── CHANGES.md
+frontend/   React 19 + Vite + TypeScript + Tailwind  ──HTTP/JSON──▶  backend/   FastAPI + SQLAlchemy
+                                                                         │
+                                                                         ├── PostgreSQL (or SQLite locally)
+                                                                         └── ai/  three models, loaded at startup
 ```
 
-## Requirements
+| Model | What it does | Technique |
+|---|---|---|
+| 1 | Forecasts glucose 8 hours ahead from the last 8 hours | LSTM (PyTorch) |
+| 2 | Names the dish in a meal photo | EfficientNet-B0 (timm), two classifiers |
+| 3 | Suggests an insulin dose | Soft Actor-Critic reinforcement learning (Stable-Baselines3) |
 
-- Python **3.11** (on Windows: `py -3.11`)
-- Node.js **20.19+ or 22.12+** (Vite 8)
-- A PostgreSQL database, or SQLite for local development
+More detail: [docs/architecture.md](docs/architecture.md) and [docs/ai-models.md](docs/ai-models.md).
 
-## Setup
+## Quick start
 
-### 1. Model files
+You need **Python 3.11**, **Node.js 20.19+ or 22.12+**, and the model weight files (they aren't in git; see [docs/setup.md](docs/setup.md#1-model-files)).
 
-These are not in git. Put them here:
-
-- `ai/saved_models/glucose_lstm.pt` (from the model1 `saved_models.zip`)
-- `ai/data/processed/scalers/*.pkl` (from the model1 `data.zip`)
-- `ai/model2/weights/food_model_final.pth` and `food_model_algerian_v3.pth`
-
-The backend refuses to start if model1 or model2 files are missing.
-
-### 2. Backend
+**Backend**, from the repository root:
 
 ```powershell
 cd backend
 py -3.11 -m venv .venv
 .venv\Scripts\python.exe -m pip install -r requirements.txt
 copy .env.example .env
+.venv\Scripts\python.exe -m uvicorn app.main:app --port 8000
 ```
 
-Edit `backend/.env`: set `DATABASE_URL` (your Postgres/Supabase URL, or
-`sqlite:///./glucotwin_dev.db` for local use) and a random `SECRET_KEY`.
-Tables are created automatically on first start.
+Set `DATABASE_URL` and `SECRET_KEY` in `backend/.env` before starting. For local use, `DATABASE_URL=sqlite:///./glucotwin_dev.db` works without installing Postgres.
 
-### 3. Frontend
+**Frontend**, in a second terminal:
 
 ```powershell
 cd frontend
 npm ci
 copy .env.example .env
+npm run dev
 ```
 
-## Run
+Open http://localhost:5173. The API's interactive docs are at http://localhost:8000/docs.
 
-Backend (http://localhost:8000, API docs at http://localhost:8000/docs):
+On macOS or Linux, use `python3.11`, `.venv/bin/python` and `cp` instead.
 
-```powershell
-cd backend; .venv\Scripts\python.exe -m uvicorn app.main:app --port 8000
+## Documentation
+
+| Document | What's in it |
+|---|---|
+| [docs/setup.md](docs/setup.md) | Full setup, configuration, and testing without logging in |
+| [docs/architecture.md](docs/architecture.md) | Folders, data flow, database tables, authentication |
+| [docs/api.md](docs/api.md) | Every API endpoint |
+| [docs/ai-models.md](docs/ai-models.md) | The three models: inputs, outputs, files, scripts, limitations |
+| [docs/frontend.md](docs/frontend.md) | Pages, design system, languages, units and settings |
+| [CHANGES.md](CHANGES.md) | What changed when the project was revived and redesigned |
+
+## Project structure
+
+```
+GlucoTwin/
+├── backend/        FastAPI app, the single Python requirements file, .env.example
+├── frontend/       React app, .env.example
+├── ai/
+│   ├── model1/     glucose forecast: data, training, inference
+│   ├── model2/     meal-scanner weights (you provide them)
+│   └── model3/     insulin-dose agent: environment, training, evaluation
+├── docs/           project documentation
+└── CHANGES.md
 ```
 
-Frontend (http://localhost:5173):
+## Known limitations
 
-```powershell
-cd frontend; npm run dev
-```
+- **Dose suggestions are unreliable.** Model 3 was trained on normalized inputs, but the normalization file was never saved. In evaluation, 18% of readings fell below 70 mg/dL, against a target of under 5%. The app labels the suggestion as experimental.
+- **The forecast ignores meals and activity.** The app doesn't record either, so it sends zero for both.
+- **The meal scanner doesn't estimate carbs.** It names the dish; the patient enters the carbs.
+- **Translations haven't been reviewed** by a native Arabic or French speaker.
+- **No automated tests for the backend or frontend.** Model 1 and model 3 have their own test scripts.
 
-## Testing without logging in (optional)
+## License
 
-For local testing only. **Never turn this on for a deployed server.**
-
-| File | Setting | Effect |
-|---|---|---|
-| `backend/.env` | `AUTH_DISABLED=true` | Requests without a token act as a built-in **Dev Patient** or **Dev Doctor**, created automatically and linked to each other. `POST /auth/dev-login?role=patient\|doctor` returns a token without a password. |
-| `backend/.env` | `DEV_AUTH_ROLE=patient` | Which dev user handles routes open to both roles (e.g. `/insulin/*`) |
-| `frontend/.env` | `VITE_AUTH_DISABLED=true` | Skips the login page and signs you in as the dev user |
-| `frontend/.env` | `VITE_DEV_AUTH_ROLE=patient` | `patient` or `doctor` |
-
-With the switch on:
-- Real accounts and tokens still work.
-- An invalid token is still rejected.
-- The backend prints a warning at startup.
-
-With it off (the default), `/auth/dev-login` returns 404 and a missing token gives the usual 401.
-
-Restart both servers after changing these settings. To switch the frontend's dev user, change `VITE_DEV_AUTH_ROLE` and log out first, which clears the stored login.
-
-## AI scripts
-
-Model 1 runs as modules **from the repo root**:
-
-```powershell
-backend\.venv\Scripts\python.exe -m ai.model1.test_inference
-```
-
-Others: `ai.model1.generate_realistic_data`, `ai.model1.preprocess`,
-`ai.model1.train`, `ai.model1.evaluate`, `ai.model1.test_dataset`,
-`ai.model1.test_model`.
-
-Model 3 scripts run **from `ai/model3/`**:
-
-```powershell
-cd ai\model3; ..\..\backend\.venv\Scripts\python.exe test_sac_model.py --episodes 5
-```
-
-`train_sac.py`, `test_scenarios.py` and `streamlit_test.py` also live there.
-The Streamlit demo and TensorBoard need `pip install streamlit tensorboard`;
-they are not in `requirements.txt`.
-
-## Main API endpoints
-
-| Method | Path | Notes |
-|---|---|---|
-| POST | `/auth/doctor/register`, `/auth/patient/register` | JSON body |
-| POST | `/auth/login` | form fields `username` (email), `password` → JWT |
-| GET | `/auth/doctor/me`, `/auth/patient/me`, `/auth/doctor/patients` | Bearer token |
-| POST/GET | `/glucose/log`, `/glucose/latest/me`, `/glucose/history/me` | patient |
-| POST | `/glucose/predict/glucose` | model 1, 48-step histories |
-| POST | `/glucose/predict/sac-dose?current_glucose=&carbs_intake=` | model 3 |
-| POST | `/predict` | model 2, multipart `file` + `food_type` (`global`/`algerian`) |
-| POST/GET | `/insulin/log`, `/insulin/history/me`, `/insulin/stats/me`, `/insulin/daily-summary/me` | patient |
-
-Full list: http://localhost:8000/docs
+No license has been chosen yet. Until one is added, all rights are reserved by the authors.

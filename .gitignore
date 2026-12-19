@@ -97,6 +97,6 @@ build/
 *.tsbuildinfo
 
 # =========================
-# Downloaded model bundles (raw zips kept locally, not committed)
+# Files moved aside during the revival (kept locally, not committed)
 # =========================
-_archive/downloads/
+_archive/

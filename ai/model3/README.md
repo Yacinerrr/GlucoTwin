@@ -17,7 +17,7 @@ model3/
 ├── train_sac.py              # SAC training script
 ├── test_sac_model.py         # Model testing/validation
 ├── models_sac/               # Trained models directory
-│   ├── checkpoints/          # Training checkpoints (old ones archived in _archive/model3-checkpoints)
+│   ├── checkpoints/          # Training checkpoints (old ones were moved out of the repository)
 │   ├── best/                 # Best model during training
 │   ├── sac_final.zip         # Final trained model
 │   └── final_vecnormalize.pkl # Environment normalizer
