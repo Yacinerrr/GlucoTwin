@@ -1,0 +1,74 @@
+# CHANGES — revival on branch `revive`
+
+Every step is its own commit (`git log main..revive`), so any of them can be
+reviewed or reverted separately. Nothing was deleted: unused files were moved
+to `_archive/`.
+
+## Moved (`git mv`, history kept)
+
+| From | To | Why |
+|---|---|---|
+| `glucotwin-backend/` | `backend/` | Shorter, consistent name |
+| `front end/glucotwin-frontend/` | `frontend/` | Removes the space in the path and an extra folder level |
+| `README.md` | `_archive/README-original.md` | It described Next.js, XGBoost, `run.py` etc. that are not in the code; replaced by a README that matches the code |
+| `requirementsyacine.txt` | `_archive/` | Merged into `backend/requirements.txt` |
+| `ai/model3/requirements.txt` | `_archive/model3-requirements.txt` | Merged; listed TensorFlow, which is never imported |
+| `ai/saved_models.zip` | `_archive/` | Packaged copy of the model1 weights |
+| `ai/model3/models_sac/checkpoints/` (12 files) | `_archive/model3-checkpoints/` | Intermediate training checkpoints, not used at runtime |
+| `tsconfig.app.tsbuildinfo` | `_archive/` | TypeScript build artifact |
+| `front end/readme.md` | `_archive/front-end-readme-empty.md` | Empty file |
+
+Model files (not committed, ignored by git):
+- **model1:** extracted from your model1 bundle into `ai/saved_models/` and `ai/data/`.
+- **model2:** weights copied to `ai/model2/weights/`.
+- **Raw downloads:** the original zips, and a previously double-nested `ai/saved_models/saved_models/`, were moved to `_archive/downloads/`.
+
+## Code and config changes
+
+**Dependencies (`backend/requirements.txt`)**
+- **Web stack:** the pins are unchanged from the original freeze.
+- **Model1 stack:** numpy 2.4.3, scikit-learn 1.8.0, pandas 3.0.1, joblib 1.5.3 and torch 2.11.0, from the team's last full freeze. They're needed because the model1 scalers were pickled with scikit-learn 1.8.0 on numpy 2. The old numpy 1.24.3 pin couldn't load them.
+- **Model3:** stable-baselines3 2.3.2 and gymnasium 0.29.1, the versions recorded inside the SAC model file.
+- **Added:** timm, torchvision and pillow. The meal scanner imports them, but no manifest listed them.
+
+**Configuration**
+- `config.py` finds `backend/.env` from its own file location, so the server works whatever folder it's started from.
+- `database.py` uses the shared settings instead of loading `.env` a second time.
+- `declarative_base` is now imported from `sqlalchemy.orm`; the old `sqlalchemy.ext.declarative` import is deprecated.
+- A SQLite `DATABASE_URL` now works for local development (`check_same_thread=False`). Postgres behaves exactly as before.
+- New `.env.example` files for the backend and frontend. Both `.gitignore` files hid them before, and now let them through.
+
+**Import paths**
+- `glucose.py` and `glucose_sac.py` used `sys.path.append(os.path.abspath(".."))`, which only worked when uvicorn was started from the backend folder. The repo root is now worked out from the file's own path.
+
+**Meal scanner (model 2)**
+- **Route:** the router is registered in `main.py` again. It was added in `34fa34e` and later dropped, so the frontend's `POST /predict` returned 404.
+- **Weights path:** `ai/model2/weights/`, which you can override with `MODEL2_DIR`. The old path, `backend/ai/mealAnalysis/`, never existed.
+- **Labels:** `load_dataset("food101")` downloaded the whole roughly 5 GB dataset at startup just to read the class names. It's replaced by the same 101 names in the same order, checked against the Hugging Face dataset card. Both models load with `strict=True`, which confirms the class counts.
+
+**Frontend**
+- `MealAnalysis.tsx` uses `VITE_API_URL` instead of a hardcoded `http://localhost:8000`.
+- Added `src/vite-env.d.ts`, the standard Vite file that was missing, which caused the `import.meta.env` type errors.
+- Fixed three type errors that already existed. They're type-only changes, so the app behaves the same when it runs; see the frontend commit for details.
+
+**Docs**
+- New root `README.md`.
+- `ai/model3/README.md` no longer points to `d:\GITHUB-REPOS\...` or to the archived requirements file.
+
+## Verification (Python 3.11.5, Node 22.14)
+
+- **Backend:** it started, and a scripted check of the full flow passed: register a doctor and a patient, log in, glucose log and latest reading, insulin log and stats, model1 forecast (48 values), model3 SAC dose, and model2 for both `global` and `algerian`.
+- **AI scripts:** `ai.model1.test_dataset`, `test_model` and `test_inference` pass. `ai/model3/test_sac_model.py --episodes 2` runs.
+- **Frontend:** `npm ci` and `npm run build` pass. `npm run dev` serves the app, the auth page renders, and requests to the backend pass CORS.
+- **Lint:** `npm run lint` fails with 17 errors (unused imports, `any`), all of them pre-existing. I left them alone.
+
+## Remaining issues / check manually
+
+1. **Database.** A local SQLite file was used for verification (`backend/.env`, ignored by git). Put your real Postgres or Supabase URL there. I couldn't check whether the original Supabase project still exists.
+2. **Model 3 normalization (pre-existing).** It was trained with `VecNormalize(norm_obs=True)`, but `final_vecnormalize.pkl` was never saved to the repo, and `inference.py` feeds raw inputs. Doses may be miscalibrated. The evaluation shows about 18% of readings below 70 mg/dL against the README's target of under 5%. Don't use it for real dosing.
+3. **Model 2 has no training code.** Only the weights exist, and the timm version they were trained with is unknown (pinned 1.0.32; the weights load strictly).
+4. **Duplicate routes (pre-existing, kept unchanged).** `glucose.py` and `glucose_sac.py` both define the glucose log and history routes, so the same handlers answer at `/glucose/glucose/...` and `/glucose/...`. The frontend uses the second.
+5. **`DashboardPage.tsx`.** The self-patient object it stores has no `email`. It's cast to silence the type error, but the object itself is unchanged.
+6. **Leftover debug code:** an `/insulin/debug/all-doses` endpoint and many `[DEBUG]` prints in the meal-scanner and insulin routes.
+7. **Harmless log noise:** passlib prints "error reading bcrypt version" with bcrypt 4.1.2. Login works.
+8. **Large binaries are still in git history** (the SAC checkpoints and `saved_models.zip`). Moving them doesn't shrink the repo, and removing them would mean rewriting history, which I didn't do.

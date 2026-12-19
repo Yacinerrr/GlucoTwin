@@ -13,12 +13,11 @@ This is **Model 3** using **SAC (Soft Actor-Critic)** algorithm instead of PPO. 
 
 ```
 model3/
-├── requirements.txt          # Python dependencies
 ├── glucose_env.py            # T1D Simulation environment
 ├── train_sac.py              # SAC training script
 ├── test_sac_model.py         # Model testing/validation
 ├── models_sac/               # Trained models directory
-│   ├── checkpoints/          # Training checkpoints
+│   ├── checkpoints/          # Training checkpoints (old ones archived in _archive/model3-checkpoints)
 │   ├── best/                 # Best model during training
 │   ├── sac_final.zip         # Final trained model
 │   └── final_vecnormalize.pkl # Environment normalizer
@@ -30,15 +29,17 @@ model3/
 
 ### 1. Install dependencies
 
-```bash
-cd d:\GITHUB-REPOS\GlucoTwin\ai\model3
+Dependencies are in the repo-wide `backend/requirements.txt` (see the root
+README). From the repo root:
 
-# Activate venv (Windows)
-..\..\\.venv\Scripts\Activate.ps1
-
-# Install requirements
-pip install -r requirements.txt
+```powershell
+py -3.11 -m venv backend\.venv
+backend\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
+cd ai\model3
 ```
+
+The training/evaluation scripts below are run from `ai/model3/` with that
+interpreter (`..\..\backend\.venv\Scripts\python.exe`).
 
 ### 2. Train SAC Model
 
