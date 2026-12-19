@@ -4,9 +4,10 @@ from app.schemas.glucose import (
     GlucosePredictionResponse,
 )
 import sys
-import os
+from pathlib import Path
 
-sys.path.append(os.path.abspath(".."))
+# Repo root (parent of backend/) so `ai.*` imports work from any working directory
+sys.path.append(str(Path(__file__).resolve().parents[3]))
 
 
 from ai.model1.inference import GlucoseModelInference
