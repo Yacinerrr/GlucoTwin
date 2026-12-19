@@ -10,7 +10,22 @@ from app.database import get_db
 from app.models.user import Doctor, Patient
 
 pwd_context   = CryptContext(schemes=["bcrypt"], deprecated="auto")
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="auth/login")
+# auto_error=False so a missing token reaches _handle_missing_token below,
+# which keeps the old 401 unless AUTH_DISABLED is on.
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="auth/login", auto_error=False)
+
+
+def _handle_missing_token(db: Session, role: str):
+    """No token sent: dev user if AUTH_DISABLED (testing), otherwise the
+    same 401 OAuth2PasswordBearer used to raise."""
+    if settings.auth_disabled:
+        from app.utils.dev_auth import get_dev_user
+        return get_dev_user(db, role)
+    raise HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Not authenticated",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
 
 
 def hash_password(plain: str) -> str:
@@ -60,6 +75,8 @@ def get_current_user(
     token: str = Depends(oauth2_scheme),
     db: Session = Depends(get_db)
 ) -> Union[Doctor, Patient]:
+    if token is None:
+        return _handle_missing_token(db, settings.dev_auth_role)
     payload = decode_token(token)
 
     sub = payload.get("sub")
@@ -96,6 +113,8 @@ def get_current_doctor(
     db:    Session = Depends(get_db)
 ) -> Doctor:
     """Use Depends(get_current_doctor) on doctor-only routes"""
+    if token is None:
+        return _handle_missing_token(db, "doctor")
     payload = decode_token(token)
     if payload.get("role") != "doctor":
         raise HTTPException(
@@ -118,6 +137,8 @@ def get_current_patient(
     db:    Session = Depends(get_db)
 ) -> Patient:
     """Use Depends(get_current_patient) on patient-only routes"""
+    if token is None:
+        return _handle_missing_token(db, "patient")
     payload = decode_token(token)
     if payload.get("role") != "patient":
         raise HTTPException(

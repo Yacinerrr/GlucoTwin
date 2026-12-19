@@ -85,6 +85,26 @@ Frontend (http://localhost:5173):
 cd frontend; npm run dev
 ```
 
+## Testing without logging in (optional)
+
+For local testing only. **Never turn this on for a deployed server.**
+
+| File | Setting | Effect |
+|---|---|---|
+| `backend/.env` | `AUTH_DISABLED=true` | Requests without a token act as a built-in **Dev Patient** or **Dev Doctor**, created automatically and linked to each other. `POST /auth/dev-login?role=patient\|doctor` returns a token without a password. |
+| `backend/.env` | `DEV_AUTH_ROLE=patient` | Which dev user handles routes open to both roles (e.g. `/insulin/*`) |
+| `frontend/.env` | `VITE_AUTH_DISABLED=true` | Skips the login page and signs you in as the dev user |
+| `frontend/.env` | `VITE_DEV_AUTH_ROLE=patient` | `patient` or `doctor` |
+
+With the switch on:
+- Real accounts and tokens still work.
+- An invalid token is still rejected.
+- The backend prints a warning at startup.
+
+With it off (the default), `/auth/dev-login` returns 404 and a missing token gives the usual 401.
+
+Restart both servers after changing these settings. To switch the frontend's dev user, change `VITE_DEV_AUTH_ROLE` and log out first, which clears the stored login.
+
 ## AI scripts
 
 Model 1 runs as modules **from the repo root**:

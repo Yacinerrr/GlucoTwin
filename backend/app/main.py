@@ -6,6 +6,10 @@ from app.models import user, insulin_dose
 
 Base.metadata.create_all(bind=engine)
 
+from app.config import settings
+if settings.auth_disabled:
+    print("WARNING: AUTH_DISABLED=true - requests without a token act as dev users. Testing only.")
+
 app = FastAPI(
     title="GlucoTwin API",
     description="Diabetes Digital Twin — Backend",

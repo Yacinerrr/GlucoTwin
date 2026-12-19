@@ -55,6 +55,25 @@ Model files (not committed, ignored by git):
 - New root `README.md`.
 - `ai/model3/README.md` no longer points to `d:\GITHUB-REPOS\...` or to the archived requirements file.
 
+## Added after the revival: optional auth for testing
+
+This is a new feature, added on request. It is **off by default**; see the
+README section "Testing without logging in".
+
+**Backend**
+- `AUTH_DISABLED` and `DEV_AUTH_ROLE` settings.
+- `app/utils/dev_auth.py` creates a dev doctor and a dev patient. Their passwords are random and never shown.
+- `utils/auth.py`: a request with no token gets the dev user when the switch is on, and the same 401 as before when it is off.
+- New `POST /auth/dev-login`, which returns 404 unless the switch is on.
+
+**Frontend**
+- `VITE_AUTH_DISABLED` and `VITE_DEV_AUTH_ROLE` make `AuthProvider` sign in through `/auth/dev-login`.
+- The login and dev-login paths now share one `completeLogin` helper.
+
+**Checked**
+- Switch off: every response is the same as before.
+- Switch on: dev users work without a token, real tokens still work, bad tokens are still rejected, and the dashboard opens without logging in.
+
 ## Verification (Python 3.11.5, Node 22.14)
 
 - **Backend:** it started, and a scripted check of the full flow passed: register a doctor and a patient, log in, glucose log and latest reading, insulin log and stats, model1 forecast (48 values), model3 SAC dose, and model2 for both `global` and `algerian`.

@@ -10,6 +10,12 @@ class Settings(BaseSettings):
     algorithm: str = "HS256"
     access_token_expire_minutes: int = 30
 
+    # TESTING ONLY. When true, requests without a token are treated as a
+    # built-in dev user, and POST /auth/dev-login hands out tokens without a
+    # password. Never enable on a deployed server.
+    auth_disabled: bool = False
+    dev_auth_role: str = "patient"  # who a token-less request is on role-agnostic routes
+
     class Config:
         env_file = ENV_FILE
         extra = "ignore"

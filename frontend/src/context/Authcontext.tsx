@@ -56,11 +56,39 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
+  // Save the token, fetch the profile, and store the user (shared by login and dev login)
+  const completeLogin = async (
+    response: { access_token: string; role: 'doctor' | 'patient'; user_id: number; full_name: string },
+    email: string,
+  ) => {
+    // Save token
+    localStorage.setItem('access_token', response.access_token);
+
+    // Fetch full user profile based on role
+    let userData;
+    if (response.role === 'doctor') {
+      userData = await doctorAPI.getProfile();
+    } else {
+      userData = await patientAPI.getProfile();
+    }
+
+    const user: User = {
+      id: response.user_id,
+      full_name: response.full_name,
+      email: email,
+      role: response.role,
+      ...userData,
+    };
+
+    localStorage.setItem('user_data', JSON.stringify(user));
+    setUser(user);
+  };
+
   useEffect(() => {
     // Check if user is logged in on mount
     const token = localStorage.getItem('access_token');
     const savedUser = localStorage.getItem('user_data');
-    
+
     if (token && savedUser) {
       try {
         setUser(JSON.parse(savedUser));
@@ -68,6 +96,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         console.error('Failed to parse user data:', error);
         localStorage.removeItem('user_data');
       }
+      setIsLoading(false);
+      return;
+    }
+
+    // TESTING ONLY: VITE_AUTH_DISABLED=true signs in as the backend's dev user
+    if (import.meta.env.VITE_AUTH_DISABLED === 'true') {
+      const role = import.meta.env.VITE_DEV_AUTH_ROLE === 'doctor' ? 'doctor' : 'patient';
+      authAPI
+        .devLogin(role)
+        .then((response) => completeLogin(response, ''))
+        .catch((error) =>
+          console.error('Dev login failed (is AUTH_DISABLED=true in backend/.env?):', error),
+        )
+        .finally(() => setIsLoading(false));
+      return;
     }
     setIsLoading(false);
   }, []);
@@ -75,28 +118,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const login = async (email: string, password: string) => {
     try {
       const response = await authAPI.login(email, password);
-      
-      // Save token
-      localStorage.setItem('access_token', response.access_token);
-      
-      // Fetch full user profile based on role
-      let userData;
-      if (response.role === 'doctor') {
-        userData = await doctorAPI.getProfile();
-      } else {
-        userData = await patientAPI.getProfile();
-      }
-      
-      const user: User = {
-        id: response.user_id,
-        full_name: response.full_name,
-        email: email,
-        role: response.role,
-        ...userData,
-      };
-      
-      localStorage.setItem('user_data', JSON.stringify(user));
-      setUser(user);
+      await completeLogin(response, email);
     } catch (error) {
       console.error('Login error:', error);
       throw error;

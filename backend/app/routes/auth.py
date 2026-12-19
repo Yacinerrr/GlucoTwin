@@ -303,3 +303,29 @@ def login(
         user_id=user.id,
         full_name=user.full_name
     )
+
+
+# ────────────────────────────────────────────────
+# DEV LOGIN (TESTING ONLY, needs AUTH_DISABLED=true)
+# ────────────────────────────────────────────────
+
+@router.post("/dev-login", response_model=TokenResponse)
+def dev_login(role: str = "patient", db: Session = Depends(get_db)):
+    """Token for the built-in dev doctor/patient, no password.
+    Returns 404 unless AUTH_DISABLED=true in backend/.env."""
+    from app.config import settings
+    from app.utils.dev_auth import get_dev_user
+
+    if not settings.auth_disabled:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not Found")
+    if role not in ("patient", "doctor"):
+        raise HTTPException(status_code=400, detail="role must be 'patient' or 'doctor'")
+
+    user = get_dev_user(db, role)
+    return TokenResponse(
+        access_token=create_access_token(user_id=user.id, role=role),
+        token_type="bearer",
+        role=role,
+        user_id=user.id,
+        full_name=user.full_name,
+    )

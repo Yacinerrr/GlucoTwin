@@ -49,6 +49,14 @@ export const authAPI = {
     return response.data;
   },
 
+  // TESTING ONLY: works only when the backend runs with AUTH_DISABLED=true
+  devLogin: async (role: "patient" | "doctor") => {
+    const response = await api.post("/auth/dev-login", null, {
+      params: { role },
+    });
+    return response.data;
+  },
+
   registerDoctor: async (data: DoctorRegisterData) => {
     const response = await api.post("/auth/doctor/register", data);
     return response.data;
