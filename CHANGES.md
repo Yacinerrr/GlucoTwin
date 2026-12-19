@@ -144,3 +144,7 @@ tap targets throughout. Lint went from 17 errors to 6; the 6 left are in
 - `_archive/` is no longer tracked: it was removed from the repository and added to `.gitignore`. The files are still on the original machine, and the commits before this one still contain them, so nothing is lost.
 - New documentation in `docs/`: setup, architecture, API, AI models and frontend. The root `README.md` was rewritten as an overview that links to them.
 - `frontend/README.md` replaced the Vite template text with a pointer to the docs.
+
+## Model weights in the repository (branch `main`)
+
+- The weights for model 1 (`glucose_lstm.pt` and its 5 scalers) and model 2 (`food_model_final.pth`, `food_model_algerian_v3.pth`) are now committed, about 39 MB in total, so a fresh clone can run the backend. They were added with `git add -f`; `.gitignore` still ignores other `.pt`, `.pth` and `.pkl` files.

@@ -12,7 +12,7 @@ This guide takes you from a fresh clone to both servers running. Commands are fo
 
 ## 1. Model files
 
-The trained weights are too large for git. Ask the project's authors for them, then put them here:
+The trained weights are in the repository, so a fresh clone has them:
 
 | File | Used by |
 |---|---|
@@ -25,7 +25,9 @@ Model 3's weights (`ai/model3/models_sac/best/best_model.zip`) are already in th
 
 The backend loads every model when it starts, so it won't start if any of these files are missing.
 
-If you have the training data but not the scalers, you can rebuild them from the repository root:
+The `.gitignore` ignores `.pt`, `.pth` and `.pkl` files, so new training runs aren't committed by accident. These files were added with `git add -f`. To commit a retrained model, replace the file and run `git add -f <path>`.
+
+To regenerate model 1's data and scalers from scratch, run from the repository root:
 
 ```powershell
 backend\.venv\Scripts\python.exe -m ai.model1.generate_realistic_data

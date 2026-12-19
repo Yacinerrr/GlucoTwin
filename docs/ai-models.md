@@ -8,7 +8,7 @@ GlucoTwin uses three models. All three load when the backend starts and run on t
 | Technique | LSTM | EfficientNet-B0 image classifier | Soft Actor-Critic reinforcement learning |
 | Library | PyTorch | PyTorch + timm | Stable-Baselines3 + Gymnasium |
 | Code | `ai/model1/` | `backend/app/routes/predict.py` | `ai/model3/` |
-| Weights | `ai/saved_models/`, `ai/data/processed/scalers/` (not in git) | `ai/model2/weights/` (not in git) | `ai/model3/models_sac/best/best_model.zip` (in git) |
+| Weights | `ai/saved_models/glucose_lstm.pt`, `ai/data/processed/scalers/` | `ai/model2/weights/` | `ai/model3/models_sac/best/best_model.zip` |
 | Endpoint | `POST /glucose/predict/glucose` | `POST /predict` | `POST /glucose/predict/sac-dose` |
 | Status | Works | Works | **Experimental; don't use for real doses** |
 

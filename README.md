@@ -43,7 +43,7 @@ More detail: [docs/architecture.md](docs/architecture.md) and [docs/ai-models.md
 
 ## Quick start
 
-You need **Python 3.11**, **Node.js 20.19+ or 22.12+**, and the model weight files (they aren't in git; see [docs/setup.md](docs/setup.md#1-model-files)).
+You need **Python 3.11** and **Node.js 20.19+ or 22.12+**. The trained model weights are included in the repository.
 
 **Backend**, from the repository root:
 
@@ -89,7 +89,7 @@ GlucoTwin/
 ├── frontend/       React app, .env.example
 ├── ai/
 │   ├── model1/     glucose forecast: data, training, inference
-│   ├── model2/     meal-scanner weights (you provide them)
+│   ├── model2/     meal-scanner weights
 │   └── model3/     insulin-dose agent: environment, training, evaluation
 ├── docs/           project documentation
 └── CHANGES.md
