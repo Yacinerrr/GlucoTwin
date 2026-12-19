@@ -1,3 +1,4 @@
+import { useUnit } from "../../context/SettingsContext";
 import { useMemo } from "react";
 import { useReducedMotion } from "motion/react";
 import {
@@ -32,6 +33,7 @@ const INK_3 = "#5c6870";
 /** Readings as a line over the target band, with the forecast continuing it as a dashed line. */
 export function GlucoseChart({ readings, forecast = [], height = 260 }: Props) {
   const reduce = useReducedMotion();
+  const { fmt: fmtGlucose, unit } = useUnit();
 
   const { rows, yMax, nowT } = useMemo(() => {
     const r: Row[] = readings.map((p) => ({ t: p.at.getTime(), actual: p.value }));
@@ -84,6 +86,7 @@ export function GlucoseChart({ readings, forecast = [], height = 260 }: Props) {
           <YAxis
             domain={[40, yMax]}
             ticks={[70, 180, yMax]}
+            tickFormatter={(v) => fmtGlucose(Number(v))}
             tick={{ fill: INK_3, fontSize: 12 }}
             tickLine={false}
             axisLine={false}
@@ -100,7 +103,7 @@ export function GlucoseChart({ readings, forecast = [], height = 260 }: Props) {
           <Tooltip
             labelFormatter={(t) => new Date(Number(t)).toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit" })}
             formatter={(value, name) => [
-              `${Math.round(Number(value))} mg/dL`,
+              `${fmtGlucose(Number(value))} ${unit}`,
               name === "forecast" ? "Forecast" : "Reading",
             ]}
             contentStyle={{

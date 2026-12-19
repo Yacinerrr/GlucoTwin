@@ -1,3 +1,4 @@
+import { useUnit } from "../../context/SettingsContext";
 import { motion } from "motion/react";
 import {
   RANGE_HIGH,
@@ -30,6 +31,7 @@ export function RangeBand({
   animate = false,
   className,
 }: RangeBandProps) {
+  const { fmt } = useUnit();
   const lo = scalePercent(RANGE_LOW);
   const hi = scalePercent(RANGE_HIGH);
   const lg = size === "lg";
@@ -77,10 +79,10 @@ export function RangeBand({
       {showScale && (
         <div className="relative mt-1.5 h-4 text-xs text-ink-3 tabular" aria-hidden>
           <span className="absolute -translate-x-1/2" style={{ left: `${lo}%` }}>
-            {RANGE_LOW}
+            {fmt(RANGE_LOW)}
           </span>
           <span className="absolute -translate-x-1/2" style={{ left: `${hi}%` }}>
-            {RANGE_HIGH}
+            {fmt(RANGE_HIGH)}
           </span>
         </div>
       )}

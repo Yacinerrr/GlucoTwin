@@ -122,3 +122,10 @@ only for state changes; reduced-motion settings are respected.
 timezone are read as UTC; mobile bottom tab bar; labelled fields and 44px
 tap targets throughout. Lint went from 17 errors to 6; the 6 left are in
 `Authcontext.tsx` and `CurrentPatientContext.tsx`, which were not changed.
+
+## Algerian features and zellige styling (branch `redesign`)
+
+- **Zellige backdrop:** a faint, fixed line-art zellige lattice behind every app page (`components/brand/ZelligeBackdrop.tsx`). Panels, the sidebar, top bar and mobile tab bar are now frosted glass, so the pattern shows through. The palette moved to `lib/zellige.ts` so the app and the Ramadan page share it.
+- **g/L units:** Profile → Preferences switches glucose between mg/dL and g/L (saved on the device, `context/SettingsContext.tsx`, `lib/units.ts`). Every reading, chart axis, range label, threshold and input follows it. The backend and the models still receive mg/dL; inputs are converted on the way in, and the profile's correction factor and target are converted when editing starts and back when saved.
+- **Hijri date:** Today and Ramadan show the Gregorian and Hijri dates (`lib/hijri.ts`, `components/brand/DateLine.tsx`), from the browser's Umm al-Qura calendar. Algeria fixes month starts by moon sighting, so the official date can differ by a day.
+- **Prayer times:** the Ramadan times form can fill Fajr (fast begins) and Maghrib (iftar) from aladhan.com, method 19 (Algeria), by city or wilaya, or by location rounded to about 1 km (`lib/prayerTimes.ts`, `lib/wilayas.ts`). The form says what is sent to that service. The times are still checked and saved by the user.

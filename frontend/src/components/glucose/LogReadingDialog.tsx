@@ -1,3 +1,4 @@
+import { useUnit } from "../../context/SettingsContext";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { motion } from "motion/react";
 import { X } from "lucide-react";
@@ -38,13 +39,15 @@ export function LogReadingDialog() {
     }
   }, [isLogOpen]);
 
-  const numeric = Number(value);
+  const { unit, fmt, fromUnit, toUnit } = useUnit();
+  // Typed in the chosen unit; stored and checked in mg/dL.
+  const numeric = fromUnit(Number(value));
   const valid = value !== "" && numeric >= 40 && numeric <= 400;
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!valid) {
-      setError("Enter a value between 40 and 400 mg/dL.");
+      setError(`Enter a value between ${fmt(40)} and ${fmt(400)} ${unit}.`);
       return;
     }
     setSaving(true);
@@ -87,7 +90,7 @@ export function LogReadingDialog() {
                 Log a reading
               </h2>
               <p className="mt-1 text-sm text-ink-2">
-                From your meter or sensor, in mg/dL.
+                From your meter or sensor, in {unit}.
               </p>
             </div>
             <button
@@ -104,14 +107,14 @@ export function LogReadingDialog() {
               label="Glucose"
               type="number"
               inputMode="decimal"
-              min={40}
-              max={400}
+              min={toUnit(40)}
+              max={toUnit(400)}
               step="any"
               required
               autoFocus
               value={value}
               onChange={(e) => setValue(e.target.value)}
-              suffix="mg/dL"
+              suffix={unit}
               className="text-lg"
             />
             <RangeBand value={valid ? numeric : null} size="sm" showScale />

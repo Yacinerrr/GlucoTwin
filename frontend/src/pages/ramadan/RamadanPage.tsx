@@ -1,5 +1,10 @@
+import { DateLine } from "../../components/brand/DateLine";
+import { useUnit } from "../../context/SettingsContext";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { AlertTriangle, Pencil } from "lucide-react";
+import { AlertTriangle, LocateFixed, Pencil } from "lucide-react";
+import { useSettings } from "../../context/SettingsContext";
+import { currentPosition, timesForCity, timesForPosition, type FastTimesResult } from "../../lib/prayerTimes";
+import { WILAYAS } from "../../lib/wilayas";
 import { motion } from "motion/react";
 import { rise } from "../../lib/motion";
 import { Crescent, FastArch, Lantern, Stars, StarMark, ZelligeBand } from "./ornaments";
@@ -10,7 +15,6 @@ import {
   STATUS_TEXT,
   classify,
   formatTime,
-  formatValue,
 } from "../../lib/glucose";
 import {
   Button,
@@ -80,6 +84,35 @@ function TimesForm({
   const [suhur, setSuhur] = useState(initial?.suhur ?? "");
   const [iftar, setIftar] = useState(initial?.iftar ?? "");
   const [error, setError] = useState<string | null>(null);
+  const { city: savedCity, update } = useSettings();
+  const [city, setCity] = useState(savedCity);
+  const [lookup, setLookup] = useState<"idle" | "location" | "city">("idle");
+  const [filled, setFilled] = useState<FastTimesResult | null>(null);
+  const [lookupError, setLookupError] = useState<string | null>(null);
+
+  const fill = async (kind: "location" | "city") => {
+    setLookup(kind);
+    setLookupError(null);
+    setFilled(null);
+    try {
+      let r: FastTimesResult;
+      if (kind === "location") {
+        const pos = await currentPosition();
+        r = await timesForPosition(pos.coords.latitude, pos.coords.longitude);
+      } else {
+        r = await timesForCity(city);
+        update({ city: city.trim() });
+      }
+      setSuhur(r.suhur);
+      setIftar(r.iftar);
+      setFilled(r);
+      setError(null);
+    } catch (err) {
+      setLookupError(err instanceof Error ? err.message : "Couldn't get prayer times.");
+    } finally {
+      setLookup("idle");
+    }
+  };
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -96,6 +129,59 @@ function TimesForm({
 
   return (
     <form onSubmit={submit}>
+      <div className="mb-6 rounded-[18px] border border-mint-2 bg-mint/60 p-4">
+        <p className="font-medium text-forest">Fill from today's prayer times</p>
+        <p className="mt-1 text-sm text-ink-2">
+          Fajr and Maghrib by the Algerian Ministry of Religious Affairs
+          method, from aladhan.com. Your city, or your location rounded to
+          about 1 km, is sent to that service.
+        </p>
+        <div className="mt-3 flex flex-wrap items-end gap-3">
+          <Button
+            variant="secondary"
+            busy={lookup === "location"}
+            disabled={lookup !== "idle"}
+            onClick={() => fill("location")}
+            icon={<LocateFixed size={16} aria-hidden />}>
+            Use my location
+          </Button>
+          <div className="flex min-w-0 flex-1 items-end gap-2">
+            <TextField
+              label="Or your city or wilaya"
+              list="dz-wilayas"
+              autoComplete="address-level2"
+              value={city}
+              onChange={(e) => setCity(e.target.value)}
+              containerClassName="min-w-0 flex-1"
+            />
+            <Button
+              variant="secondary"
+              busy={lookup === "city"}
+              disabled={lookup !== "idle" || city.trim() === ""}
+              onClick={() => fill("city")}>
+              Find
+            </Button>
+          </div>
+          <datalist id="dz-wilayas">
+            {WILAYAS.map((w) => (
+              <option key={w} value={w} />
+            ))}
+          </datalist>
+        </div>
+        <div aria-live="polite">
+          {filled && (
+            <p className="mt-3 text-sm text-range-strong">
+              Filled for {filled.place}: Fajr {filled.suhur}, Maghrib {filled.iftar}.
+              Imsak, the precautionary stop, is {filled.imsak}. Check the times, then save.
+            </p>
+          )}
+          {lookupError && (
+            <Notice tone="error" className="mt-3">
+              {lookupError}
+            </Notice>
+          )}
+        </div>
+      </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField
           label="Fast begins (end of suhur)"
@@ -221,6 +307,7 @@ function RamadanHero({ times, onEdit }: { times: FastTimes | null; onEdit: () =>
           <h1 id="ramadan-title" className="mt-4 text-[2.25rem] font-semibold leading-[1.05] tracking-[-0.03em] md:text-[2.75rem]">
             Ramadan
           </h1>
+          <DateLine inverse className="mt-2 text-sm text-paper/70" />
           {body}
           {times && (
             <Button
@@ -259,6 +346,7 @@ function RamadanHero({ times, onEdit }: { times: FastTimes | null; onEdit: () =>
 
 function FastReadings({ times }: { times: FastTimes }) {
   const { readings, subjectId, canLog, openLog } = useGlucoseData();
+  const { fmt, unit } = useUnit();
   const now = useNow();
   const start = at(now, times.suhur);
   const end = at(now, times.iftar);
@@ -296,8 +384,8 @@ function FastReadings({ times }: { times: FastTimes }) {
         <>
           {(lows > 0 || highs > 0) && (
             <Notice tone="error" icon={<AlertTriangle size={16} />} className="mb-4">
-              {lows > 0 && `${lows} ${lows === 1 ? "reading was" : "readings were"} below ${BREAK_LOW} mg/dL. `}
-              {highs > 0 && `${highs} ${highs === 1 ? "reading was" : "readings were"} above ${BREAK_HIGH} mg/dL. `}
+              {lows > 0 && `${lows} ${lows === 1 ? "reading was" : "readings were"} below ${fmt(BREAK_LOW)} ${unit}. `}
+              {highs > 0 && `${highs} ${highs === 1 ? "reading was" : "readings were"} above ${fmt(BREAK_HIGH)} ${unit}. `}
               Guidelines advise breaking the fast at these levels.
             </Notice>
           )}
@@ -310,9 +398,9 @@ function FastReadings({ times }: { times: FastTimes }) {
                   <span className="flex items-center gap-2">
                     <span className={`size-2.5 rounded-full ${STATUS_FILL[s]}`} aria-hidden />
                     <span className={`font-semibold tabular ${STATUS_TEXT[s]}`}>
-                      {formatValue(r.value)}
+                      {fmt(r.value)}
                     </span>
-                    <span className="text-sm text-ink-2">mg/dL</span>
+                    <span className="text-sm text-ink-2">{unit}</span>
                     <span className="sr-only">{STATUS_LABEL[s]}</span>
                   </span>
                 </li>
@@ -328,6 +416,7 @@ function FastReadings({ times }: { times: FastTimes }) {
 /* ---------------- General guidance ---------------- */
 
 function Guidance() {
+  const { fmt, unit } = useUnit();
   return (
     <Panel
       className="overflow-hidden pt-0 md:pt-0"
@@ -341,8 +430,8 @@ function Guidance() {
       <ul className="space-y-3 text-[15px] text-ink">
         <li className="flex gap-3">
           <StarMark className="mt-0.5 size-4 shrink-0" />
-          Break the fast if glucose falls below {BREAK_LOW} mg/dL or rises
-          above {BREAK_HIGH} mg/dL, or if you feel unwell.
+          Break the fast if glucose falls below {fmt(BREAK_LOW)} {unit} or rises
+          above {fmt(BREAK_HIGH)} {unit}, or if you feel unwell.
         </li>
         <li className="flex gap-3">
           <StarMark className="mt-0.5 size-4 shrink-0" />

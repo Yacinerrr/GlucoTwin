@@ -1,15 +1,16 @@
+import { useUnit } from "../../context/SettingsContext";
 import { useGlucoseData } from "../../context/GlucoseDataContext";
 import {
   STATUS_FILL,
   STATUS_LABEL,
   classify,
-  formatValue,
   timeAgo,
 } from "../../lib/glucose";
 
 /** Compact latest-reading summary for the top bar. Never shows a value it doesn't have. */
 export function ReadingChip() {
   const { latest, status, subjectId } = useGlucoseData();
+  const { fmt, unit } = useUnit();
 
   if (subjectId === null) return null;
 
@@ -32,9 +33,9 @@ export function ReadingChip() {
       title={`${STATUS_LABEL[s]}, recorded ${latest.at.toLocaleString()}`}>
       <span className={`size-2.5 rounded-full ${STATUS_FILL[s]}`} aria-hidden />
       <span className="font-semibold tabular text-ink">
-        {formatValue(latest.value)}
+        {fmt(latest.value)}
       </span>
-      <span className="text-ink-2">mg/dL</span>
+      <span className="text-ink-2">{unit}</span>
       <span className="hidden text-ink-3 sm:inline">{timeAgo(latest.at)}</span>
       <span className="sr-only">{STATUS_LABEL[s]}</span>
     </span>

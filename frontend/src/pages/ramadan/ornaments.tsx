@@ -6,7 +6,7 @@
 import { useId } from "react";
 import { motion } from "motion/react";
 import { EASE } from "../../lib/motion";
-import { ZELLIGE, starPoints } from "./zellige";
+import { ZELLIGE, starPoints } from "../../lib/zellige";
 
 /** One repeating zellige tile: a star, crossed by cobalt diamonds at its corners. */
 export function ZelligePattern({

@@ -1,3 +1,4 @@
+import { useUnit } from "../../context/SettingsContext";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Check, LogOut, Pencil } from "lucide-react";
 import { AxiosError } from "axios";
@@ -153,6 +154,7 @@ function DoctorLink({ linked }: { linked: boolean }) {
 /* ---------------- Profile ---------------- */
 
 export default function PatientProfile({ patient }: PatientProfileProps) {
+  const { unit, fmt, toUnit, fromUnit } = useUnit();
   const { logout } = useAuth();
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -179,11 +181,15 @@ export default function PatientProfile({ patient }: PatientProfileProps) {
         weight_kg: formData.weight_kg ? parseFloat(formData.weight_kg) : undefined,
         diabetes_type: formData.diabetes_type || undefined,
         insulin_ratio: formData.insulin_ratio ? parseFloat(formData.insulin_ratio) : undefined,
-        sensitivity: formData.sensitivity ? parseFloat(formData.sensitivity) : undefined,
-        target_glucose: formData.target_glucose ? parseFloat(formData.target_glucose) : undefined,
+        sensitivity: formData.sensitivity ? fromUnit(parseFloat(formData.sensitivity)) : undefined,
+        target_glucose: formData.target_glucose ? fromUnit(parseFloat(formData.target_glucose)) : undefined,
       };
       await patientAPI.updateProfile(updateData);
-      setSaved(formData);
+      setSaved({
+        ...formData,
+        sensitivity: updateData.sensitivity?.toString() ?? "",
+        target_glucose: updateData.target_glucose?.toString() ?? "",
+      });
       setSuccess(true);
       setIsEditing(false);
       setTimeout(() => setSuccess(false), 4000);
@@ -210,7 +216,15 @@ export default function PatientProfile({ patient }: PatientProfileProps) {
         description="Your details and the insulin settings GlucoTwin uses."
         action={
           !isEditing && (
-            <Button variant="secondary" onClick={() => setIsEditing(true)} icon={<Pencil size={15} aria-hidden />}>
+            <Button variant="secondary" onClick={() => {
+              // Insulin settings are stored in mg/dL; edit them in the chosen unit.
+              setFormData({
+                ...saved,
+                sensitivity: saved.sensitivity ? String(+toUnit(parseFloat(saved.sensitivity)).toFixed(3)) : "",
+                target_glucose: saved.target_glucose ? String(+toUnit(parseFloat(saved.target_glucose)).toFixed(3)) : "",
+              });
+              setIsEditing(true);
+            }} icon={<Pencil size={15} aria-hidden />}>
               Edit details
             </Button>
           )
@@ -253,8 +267,8 @@ export default function PatientProfile({ patient }: PatientProfileProps) {
             <Panel title="Insulin settings" description="Agree these values with your care team.">
               <div className="grid gap-4">
                 <TextField label="Insulin-to-carb ratio" name="insulin_ratio" type="number" step="0.1" value={formData.insulin_ratio} onChange={handleChange} hint="1 unit covers this many grams of carbs" suffix="g/unit" />
-                <TextField label="Correction factor" name="sensitivity" type="number" step="0.1" value={formData.sensitivity} onChange={handleChange} hint="How much 1 unit lowers glucose" suffix="mg/dL" />
-                <TextField label="Target glucose" name="target_glucose" type="number" step="1" value={formData.target_glucose} onChange={handleChange} suffix="mg/dL" />
+                <TextField label="Correction factor" name="sensitivity" type="number" step="any" value={formData.sensitivity} onChange={handleChange} hint="How much 1 unit lowers glucose" suffix={unit} />
+                <TextField label="Target glucose" name="target_glucose" type="number" step="any" value={formData.target_glucose} onChange={handleChange} suffix={unit} />
               </div>
             </Panel>
             <div className="sticky bottom-[4.5rem] z-10 flex flex-col-reverse gap-2 rounded-panel border border-line bg-surface p-3 sm:flex-row sm:justify-end lg:bottom-4 lg:col-span-2">
@@ -286,10 +300,10 @@ export default function PatientProfile({ patient }: PatientProfileProps) {
                   <span className="tabular">1 unit : {view.insulin_ratio} g</span>
                 </Detail>
                 <Detail label="Correction factor">
-                  <span className="tabular">{view.sensitivity} mg/dL per unit</span>
+                  <span className="tabular">{fmt(Number(view.sensitivity))} {unit} per unit</span>
                 </Detail>
                 <Detail label="Target glucose">
-                  <span className="tabular">{view.target_glucose} mg/dL</span>
+                  <span className="tabular">{fmt(Number(view.target_glucose))} {unit}</span>
                 </Detail>
               </dl>
             </Panel>

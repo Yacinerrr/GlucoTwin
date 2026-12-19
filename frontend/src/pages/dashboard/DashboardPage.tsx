@@ -1,3 +1,5 @@
+import { DateLine } from "../../components/brand/DateLine";
+import { useUnit } from "../../context/SettingsContext";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "motion/react";
@@ -28,7 +30,6 @@ import {
   classify,
   firstName,
   formatTime,
-  formatValue,
   greeting,
   parseServerDate,
   timeAgo,
@@ -64,6 +65,7 @@ const TREND_COPY: Record<Trend, { label: string; icon: typeof ArrowRight }> = {
 
 function ReadingHero() {
   const { latest, readings, status, error, canLog, openLog } = useGlucoseData();
+  const { fmt, unit } = useUnit();
 
   if (status === "loading" && !latest) {
     return (
@@ -134,9 +136,9 @@ function ReadingHero() {
           transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
           className="flex items-baseline gap-2">
           <span className="text-reading font-semibold tracking-[-0.04em] tabular text-forest">
-            {formatValue(latest.value)}
+            {fmt(latest.value)}
           </span>
-          <span className="text-lg text-ink-2">mg/dL</span>
+          <span className="text-lg text-ink-2">{unit}</span>
         </motion.p>
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <span
@@ -153,7 +155,7 @@ function ReadingHero() {
       </div>
 
       <RangeBand value={latest.value} animate className="mt-6" />
-      <p className="mt-1 text-sm text-ink-3">Target range 70 to 180 mg/dL</p>
+      <p className="mt-1 text-sm text-ink-3">Target range {fmt(70)} to {fmt(180)} {unit}</p>
     </Panel>
   );
 }
@@ -228,6 +230,7 @@ function hoursLabel(h: number) {
 
 function TrendPanel() {
   const { readings, latest, status, subjectId, canLog } = useGlucoseData();
+  const { fmt } = useUnit();
   const forecast = useForecast(readings, subjectId, canLog);
   const [mountedAt] = useState(Date.now);
 
@@ -295,7 +298,7 @@ function TrendPanel() {
             <div>
               <p className="text-sm text-ink-2">Highest ahead</p>
               <p className="mt-0.5 text-xl font-semibold tabular">
-                {formatValue(forecast.res.peak_glucose)}{" "}
+                {fmt(forecast.res.peak_glucose)}{" "}
                 <span className="text-sm font-normal text-ink-2">
                   in {hoursLabel(forecast.res.peak_time_hours)}
                 </span>
@@ -304,7 +307,7 @@ function TrendPanel() {
             <div>
               <p className="text-sm text-ink-2">Lowest ahead</p>
               <p className="mt-0.5 text-xl font-semibold tabular">
-                {formatValue(forecast.res.nadir_glucose)}{" "}
+                {fmt(forecast.res.nadir_glucose)}{" "}
                 <span className="text-sm font-normal text-ink-2">
                   in {hoursLabel(forecast.res.nadir_time_hours)}
                 </span>
@@ -370,6 +373,7 @@ interface RosterRow {
 
 function PatientRoster({ onOpen }: { onOpen: () => void }) {
   const { patients, isLoadingPatients, setCurrentPatient } = useCurrentPatient();
+  const { fmt, unit } = useUnit();
   const [rows, setRows] = useState<RosterRow[] | null>(null);
 
   useEffect(() => {
@@ -445,9 +449,9 @@ function PatientRoster({ onOpen }: { onOpen: () => void }) {
                 {latest && s ? (
                   <span>
                     <span className={`text-lg font-semibold tabular ${STATUS_TEXT[s]}`}>
-                      {formatValue(latest.value)}
+                      {fmt(latest.value)}
                     </span>{" "}
-                    <span className="text-sm text-ink-2">mg/dL</span>
+                    <span className="text-sm text-ink-2">{unit}</span>
                     <span className="block text-sm text-ink-3">{timeAgo(latest.at)}</span>
                   </span>
                 ) : (
@@ -508,7 +512,10 @@ export function DashboardPage() {
           </h1>
         </div>
       ) : (
-        <PageHeader title={`${greeting()}, ${firstName(user?.full_name)}`} />
+        <PageHeader
+          title={`${greeting()}, ${firstName(user?.full_name)}`}
+          description={<DateLine />}
+        />
       )}
       <div className="grid gap-5">
         <ReadingHero />

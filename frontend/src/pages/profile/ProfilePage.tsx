@@ -1,3 +1,4 @@
+import { PreferencesPanel } from "../../components/settings/PreferencesPanel";
 import { useEffect, useState } from "react";
 import { useAuth } from "../../context/Authcontext";
 import { patientAPI, doctorAPI } from "../../services/api";
@@ -73,6 +74,9 @@ export function ProfilePage() {
       ) : profileData ? (
         <PatientProfile patient={profileData} />
       ) : null}
+      <div className="mt-5">
+        <PreferencesPanel />
+      </div>
     </section>
   );
 }

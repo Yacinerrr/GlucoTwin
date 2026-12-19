@@ -10,7 +10,7 @@ export function Sidebar() {
   const { user, logout } = useAuth();
 
   return (
-    <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-line bg-paper px-4 py-6 lg:flex">
+    <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-white/60 bg-paper/55 backdrop-blur-xl px-4 py-6 lg:flex">
       <Link to="/" aria-label="GlucoTwin home" className="self-start rounded-full px-2">
         <Wordmark />
       </Link>

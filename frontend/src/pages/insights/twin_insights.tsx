@@ -1,3 +1,4 @@
+import { useUnit } from "../../context/SettingsContext";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { AnimatePresence, motion } from "motion/react";
@@ -35,9 +36,9 @@ function DoseCalculator() {
   const [params] = useSearchParams();
   const isPatient = user?.role === "patient";
 
-  const [glucose, setGlucose] = useState<string>(
-    latest ? String(Math.round(latest.value)) : "",
-  );
+  const { unit, fmt, fromUnit, toUnit } = useUnit();
+  // Typed in the chosen unit; sent to the model in mg/dL.
+  const [glucose, setGlucose] = useState<string>(latest ? fmt(latest.value) : "");
   const [carbs, setCarbs] = useState<string>(params.get("carbs") ?? "");
   const [prediction, setPrediction] = useState<SacPrediction | null>(null);
   const [loading, setLoading] = useState(false);
@@ -47,11 +48,11 @@ function DoseCalculator() {
 
   // Pre-fill from the latest reading once it arrives, unless already typed.
   useEffect(() => {
-    if (latest && glucose === "") setGlucose(String(Math.round(latest.value)));
+    if (latest && glucose === "") setGlucose(fmt(latest.value));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [latest]);
 
-  const g = Number(glucose);
+  const g = fromUnit(Number(glucose));
   const c = carbs === "" ? 0 : Number(carbs);
   const valid = glucose !== "" && g >= 40 && g <= 400 && c >= 0 && c <= 400;
 
@@ -113,14 +114,15 @@ function DoseCalculator() {
           label="Current glucose"
           type="number"
           inputMode="decimal"
-          min={40}
-          max={400}
+          min={toUnit(40)}
+          max={toUnit(400)}
+          step="any"
           value={glucose}
           onChange={(e) => setGlucose(e.target.value)}
-          suffix="mg/dL"
+          suffix={unit}
           hint={
             latest
-              ? `Your latest reading: ${Math.round(latest.value)} at ${formatTime(latest.at)}, ${timeAgo(latest.at)}`
+              ? `Your latest reading: ${fmt(latest.value)} ${unit} at ${formatTime(latest.at)}, ${timeAgo(latest.at)}`
               : "No reading logged yet"
           }
         />
@@ -141,7 +143,7 @@ function DoseCalculator() {
       <div className="mt-6 rounded-panel bg-paper p-5" aria-live="polite">
         {!valid ? (
           <p className="text-ink-2">
-            Enter a glucose value between 40 and 400 mg/dL to see a suggestion.
+            Enter a glucose value between {fmt(40)} and {fmt(400)} {unit} to see a suggestion.
           </p>
         ) : loading && !prediction ? (
           <p className="text-ink-2">Calculating</p>

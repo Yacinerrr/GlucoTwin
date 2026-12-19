@@ -91,7 +91,7 @@ export function Panel({
       variants={rise}
       aria-labelledby={title ? headingId : undefined}
       className={cx(
-        "rounded-panel border border-white bg-surface p-5 shadow-card md:p-6",
+        "rounded-panel border border-white/70 bg-white/65 p-5 shadow-card backdrop-blur-md md:p-6",
         className,
       )}>
       {(title || action) && (

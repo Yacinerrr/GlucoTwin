@@ -11,10 +11,12 @@ import "./index.css";
 import App from "./App.tsx";
 import { AuthProvider } from "./context/Authcontext";
 import { CurrentPatientProvider } from "./context/CurrentPatientContext";
+import { SettingsProvider } from "./context/SettingsContext";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <MotionConfig reducedMotion="user">
+      <SettingsProvider>
       <AuthProvider>
         <CurrentPatientProvider>
           <BrowserRouter>
@@ -22,6 +24,7 @@ createRoot(document.getElementById("root")!).render(
           </BrowserRouter>
         </CurrentPatientProvider>
       </AuthProvider>
+      </SettingsProvider>
     </MotionConfig>
   </StrictMode>,
 );

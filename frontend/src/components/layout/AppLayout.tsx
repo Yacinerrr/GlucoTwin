@@ -8,6 +8,7 @@ import { MobileTabBar } from "./MobileTabBar";
 import { CurrentPatientTab } from "./CurrentPatientTab";
 import { PAGE_TITLES } from "./navItems";
 import { Mark } from "../brand/Mark";
+import { ZelligeBackdrop } from "../brand/ZelligeBackdrop";
 import { ReadingChip } from "../glucose/ReadingChip";
 import { LogReadingDialog } from "../glucose/LogReadingDialog";
 import { Button, LoadingBlock } from "../ui";
@@ -19,7 +20,7 @@ import {
 function TopBar() {
   const { canLog, openLog } = useGlucoseData();
   return (
-    <header className="sticky top-0 z-20 border-b border-line bg-paper/90 backdrop-blur">
+    <header className="sticky top-0 z-20 border-b border-white/60 bg-paper/60 backdrop-blur-xl">
       <div className="mx-auto flex min-h-16 max-w-6xl items-center justify-between gap-3 px-4 md:px-8">
         <div className="flex min-w-0 items-center gap-3">
           <span className="lg:hidden">
@@ -54,7 +55,8 @@ export function AppLayout() {
 
   return (
     <GlucoseDataProvider>
-      <div className="flex min-h-screen">
+      <ZelligeBackdrop />
+      <div className="relative isolate flex min-h-screen">
         <Sidebar />
         <div className="flex min-w-0 flex-1 flex-col">
           <TopBar />
