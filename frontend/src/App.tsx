@@ -19,11 +19,19 @@ const RamadanPage = lazy(() =>
   import("./pages/ramadan/RamadanPage").then((m) => ({ default: m.RamadanPage })),
 );
 const MealAnalysis = lazy(() => import("./pages/mealScanner/MealAnalysis"));
+const LandingPage = lazy(() => import("./pages/landing/LandingPage"));
 
 function App() {
   return (
     <Routes>
-      <Route path="/" element={<Navigate to="/auth" replace />} />
+      <Route
+        path="/"
+        element={
+          <Suspense fallback={<LoadingBlock />}>
+            <LandingPage />
+          </Suspense>
+        }
+      />
       <Route
         path="/auth"
         element={
@@ -39,7 +47,7 @@ function App() {
         <Route path="/insights" element={<ProtectedRoute><TwinInsightsPage /></ProtectedRoute>} />
         <Route path="/ramadan" element={<ProtectedRoute><RamadanPage /></ProtectedRoute>} />
       </Route>
-      <Route path="*" element={<Navigate to="/auth" replace />} />
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
 }

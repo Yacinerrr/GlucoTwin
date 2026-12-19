@@ -21,7 +21,7 @@ export function MobileTabBar() {
               {({ isActive }) => (
                 <>
                   <span
-                    className={`grid h-7 w-12 place-items-center rounded-full ${isActive ? "bg-range-soft text-range-strong" : ""}`}>
+                    className={`grid h-7 w-12 place-items-center rounded-full ${isActive ? "bg-forest text-paper" : ""}`}>
                     <Icon size={19} strokeWidth={isActive ? 2.2 : 1.8} aria-hidden />
                   </span>
                   {label}

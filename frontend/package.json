@@ -13,6 +13,7 @@
     "@fontsource/ibm-plex-sans": "^5.3.1",
     "@fontsource/ibm-plex-sans-arabic": "^5.3.1",
     "@hookform/resolvers": "^5.2.2",
+    "@react-three/fiber": "^9.8.2",
     "@tailwindcss/vite": "^4.2.2",
     "axios": "^1.13.6",
     "i18next": "^25.10.2",
@@ -27,6 +28,7 @@
     "react-router-dom": "^7.13.1",
     "recharts": "^3.8.0",
     "tailwindcss": "^4.2.2",
+    "three": "^0.187.0",
     "zod": "^4.3.6",
     "zustand": "^5.0.12"
   },
@@ -35,6 +37,7 @@
     "@types/node": "^24.12.0",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
+    "@types/three": "^0.187.0",
     "@vitejs/plugin-react": "^6.0.1",
     "eslint": "^9.39.4",
     "eslint-plugin-react-hooks": "^7.0.1",

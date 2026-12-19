@@ -15,10 +15,10 @@ import { cx } from "../../lib/cx";
 type ButtonVariant = "primary" | "secondary" | "quiet" | "danger";
 
 const BUTTON_VARIANT: Record<ButtonVariant, string> = {
-  primary: "bg-ink text-paper hover:bg-[#24343f] disabled:bg-ink/50",
+  primary: "bg-forest text-paper hover:bg-forest-2 disabled:bg-forest/50",
   secondary:
-    "border border-mist bg-surface text-ink hover:border-ink-3 disabled:text-ink-3",
-  quiet: "text-ink-2 hover:bg-line hover:text-ink disabled:text-ink-3",
+    "border border-mint-2 bg-surface text-forest hover:border-forest-2 hover:bg-mint disabled:text-ink-3",
+  quiet: "text-ink-2 hover:bg-mint hover:text-forest disabled:text-ink-3",
   danger: "bg-low text-white hover:bg-low-ink disabled:bg-low/50",
 };
 
@@ -46,7 +46,7 @@ export function Button({
       disabled={disabled || busy}
       aria-busy={busy || undefined}
       className={cx(
-        "inline-flex min-h-11 items-center justify-center gap-2 rounded-control px-4 text-sm font-medium transition-colors duration-150 disabled:cursor-not-allowed",
+        "inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-sm font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:active:scale-100",
         BUTTON_VARIANT[variant],
         full && "w-full",
         className,
@@ -87,7 +87,7 @@ export function Panel({
     <Tag
       aria-labelledby={title ? headingId : undefined}
       className={cx(
-        "rounded-panel border border-line bg-surface p-5 md:p-6",
+        "rounded-panel border border-white bg-surface p-5 shadow-card md:p-6",
         className,
       )}>
       {(title || action) && (

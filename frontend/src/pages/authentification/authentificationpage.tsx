@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "motion/react";
 import { useAuth } from "../../context/Authcontext";
 import { Wordmark } from "../../components/brand/Mark";
@@ -101,8 +101,10 @@ export default function AuthScreen() {
   return (
     <div className="grid min-h-dvh bg-paper lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
       {/* Brand panel */}
-      <aside className="hidden flex-col justify-between bg-ink p-12 text-paper lg:flex">
-        <Wordmark inverse />
+      <aside className="hidden flex-col justify-between bg-forest p-12 text-paper lg:flex">
+        <Link to="/" aria-label="GlucoTwin home" className="self-start rounded-full">
+          <Wordmark inverse />
+        </Link>
         <div className="max-w-md">
           <p className="text-[2.5rem] font-semibold leading-[1.1] tracking-[-0.02em]">
             Your glucose, in context.
@@ -127,9 +129,9 @@ export default function AuthScreen() {
       {/* Form */}
       <main className="flex items-start justify-center px-5 py-10 sm:items-center sm:px-8">
         <div className="w-full max-w-md">
-          <div className="mb-8 lg:hidden">
+          <Link to="/" aria-label="GlucoTwin home" className="mb-8 inline-block rounded-full lg:hidden">
             <Wordmark />
-          </div>
+          </Link>
 
           <h1 className="text-3xl font-semibold tracking-[-0.02em] text-ink">
             {isLogin ? "Log in" : "Create an account"}
@@ -144,13 +146,13 @@ export default function AuthScreen() {
             {!isLogin && (
               <fieldset>
                 <legend className="mb-2 text-sm font-medium text-ink">I'm a</legend>
-                <div className="grid grid-cols-2 rounded-control border border-mist bg-surface p-1">
+                <div className="grid grid-cols-2 rounded-full border border-mist bg-surface p-1">
                   {ROLES.map((r) => (
                     <label
                       key={r.value}
                       className={cx(
-                        "relative flex min-h-10 cursor-pointer items-center justify-center rounded-[3px] text-sm font-medium transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ink",
-                        role === r.value ? "bg-ink text-paper" : "text-ink-2 hover:text-ink",
+                        "relative flex min-h-10 cursor-pointer items-center justify-center rounded-full text-sm font-medium transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ink",
+                        role === r.value ? "bg-forest text-paper" : "text-ink-2 hover:text-ink",
                       )}>
                       <input
                         type="radio"

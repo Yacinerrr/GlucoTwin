@@ -10,7 +10,7 @@
   --font-sans: "IBM Plex Sans", "IBM Plex Sans Arabic", ui-sans-serif,
     system-ui, sans-serif;
 
-  --color-paper: #f5f6f3;
+  --color-paper: #f1f6f3;
   --color-surface: #ffffff;
   --color-ink: #15222c;
   --color-ink-2: #46535c;
@@ -21,6 +21,12 @@
   --color-range: #1e7a5e;
   --color-range-strong: #155c46;
   --color-range-soft: #e3f0ea;
+
+  /* Brand surfaces: deep forest for actions and dark bands, mint for soft fills. */
+  --color-forest: #0d3b2e;
+  --color-forest-2: #155c46;
+  --color-mint: #e4f1ea;
+  --color-mint-2: #cfe7da;
   --color-high: #b5761a;
   --color-high-ink: #8a5810;
   --color-high-soft: #f6ecda;
@@ -28,8 +34,11 @@
   --color-low-ink: #a3321f;
   --color-low-soft: #f8e3df;
 
-  --radius-control: 4px;
-  --radius-panel: 10px;
+  --radius-control: 12px;
+  --radius-panel: 22px;
+
+  --shadow-card: 0 1px 2px rgb(13 59 46 / 0.04), 0 12px 32px -16px rgb(13 59 46 / 0.18);
+  --shadow-float: 0 2px 6px rgb(13 59 46 / 0.06), 0 24px 48px -20px rgb(13 59 46 / 0.28);
 
   --text-reading: clamp(4rem, 3rem + 4vw, 6rem);
   --text-reading--line-height: 0.95;
