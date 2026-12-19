@@ -20,7 +20,7 @@ import { glucoseAPI } from "../../services/api";
 // ========================
 // 🌐 FastAPI Configuration
 // ========================
-const API_BASE_URL = "http://localhost:8000"; // 🔧 Change to your FastAPI URL
+const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
 
 type FoodType = "algerian" | "global" | null;
 
