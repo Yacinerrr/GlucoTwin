@@ -101,26 +101,50 @@ export default function AuthScreen() {
   return (
     <div className="grid min-h-dvh bg-paper lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
       {/* Brand panel */}
-      <aside className="hidden flex-col justify-between bg-forest p-12 text-paper lg:flex">
+      <aside className="relative isolate hidden flex-col justify-between overflow-hidden bg-gradient-to-br from-forest to-forest-2 p-12 text-paper lg:flex">
+        {/* Rings from the home page's closing band */}
+        <motion.div
+          aria-hidden
+          className="absolute -right-40 top-1/3 -z-10 size-[560px] rounded-full border border-white/10"
+          animate={{ scale: [1, 1.06, 1] }}
+          transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
+        />
+        <div aria-hidden className="absolute -right-16 top-[45%] -z-10 size-[320px] rounded-full border border-white/10" />
         <Link to="/" aria-label="GlucoTwin home" className="self-start rounded-full">
           <Wordmark inverse />
         </Link>
-        <div className="max-w-md">
-          <p className="text-[2.5rem] font-semibold leading-[1.1] tracking-[-0.02em]">
-            Your glucose, in context.
+        <motion.div
+          className="max-w-md"
+          initial="hidden"
+          animate="show"
+          variants={{ show: { transition: { staggerChildren: 0.12, delayChildren: 0.1 } } }}>
+          <p className="text-[2.75rem] font-semibold leading-[1.05] tracking-[-0.03em]">
+            {["Know your glucose.", "Before it moves."].map((line, i) => (
+              <span key={line} className="block overflow-hidden pb-[0.06em]">
+                <motion.span
+                  className={i === 1 ? "block text-[#8fdcb9]" : "block"}
+                  variants={{ hidden: { y: "105%" }, show: { y: 0, transition: { duration: 0.9, ease: [0.22, 1, 0.36, 1] } } }}>
+                  {line}
+                </motion.span>
+              </span>
+            ))}
           </p>
-          <p className="mt-4 text-lg text-paper/75">
+          <motion.p
+            variants={{ hidden: { opacity: 0, y: 12 }, show: { opacity: 1, y: 0, transition: { duration: 0.7 } } }}
+            className="mt-4 text-lg text-paper/75">
             Log readings, see where they sit in your target range, get a dose
             suggestion for a meal, and share it all with your doctor.
-          </p>
-          <div className="mt-10 rounded-panel bg-paper p-5 text-ink">
+          </motion.p>
+          <motion.div
+            variants={{ hidden: { opacity: 0, y: 24 }, show: { opacity: 1, y: 0, transition: { duration: 0.8, ease: [0.22, 1, 0.36, 1] } } }}
+            className="mt-10 rounded-panel bg-paper p-5 text-ink shadow-float">
             <p className="text-sm text-ink-2">Target range</p>
             <p className="mt-1 text-2xl font-semibold tabular">
               70 to 180 <span className="text-base font-normal text-ink-2">mg/dL</span>
             </p>
             <RangeBand value={118} size="sm" className="mt-4" showScale animate />
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
         <p className="text-sm text-paper/60">
           GlucoTwin supports your care plan. It doesn't replace your care team.
         </p>
@@ -133,9 +157,17 @@ export default function AuthScreen() {
             <Wordmark />
           </Link>
 
-          <h1 className="text-3xl font-semibold tracking-[-0.02em] text-ink">
-            {isLogin ? "Log in" : "Create an account"}
-          </h1>
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.h1
+              key={isLogin ? "login" : "signup"}
+              className="text-[2.25rem] font-semibold tracking-[-0.03em] text-forest"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.25 }}>
+              {isLogin ? "Log in" : "Create an account"}
+            </motion.h1>
+          </AnimatePresence>
           <p className="mt-2 text-ink-2">
             {isLogin
               ? "Welcome back. Enter your email and password."

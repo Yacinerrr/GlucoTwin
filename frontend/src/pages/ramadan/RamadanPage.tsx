@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { AlertTriangle, Pencil } from "lucide-react";
+import { motion } from "motion/react";
+import { rise } from "../../lib/motion";
+import { Crescent, FastArch, Lantern, Stars, StarMark, ZelligeBand } from "./ornaments";
 import { useGlucoseData } from "../../context/GlucoseDataContext";
 import {
   STATUS_FILL,
@@ -13,7 +16,6 @@ import {
   Button,
   EmptyState,
   Notice,
-  PageHeader,
   Panel,
   TextField,
 } from "../../components/ui";
@@ -133,54 +135,123 @@ function TimesForm({
   );
 }
 
-/* ---------------- Fast status ---------------- */
+/* ---------------- Hero: the night sky, the arch and the lanterns ---------------- */
 
-function FastStatus({ times, onEdit }: { times: FastTimes; onEdit: () => void }) {
+function RamadanHero({ times, onEdit }: { times: FastTimes | null; onEdit: () => void }) {
   const now = useNow();
-  const start = at(now, times.suhur);
-  const end = at(now, times.iftar);
-  const fasting = now >= start && now < end;
-  const progress = fasting ? (now.getTime() - start.getTime()) / (end.getTime() - start.getTime()) : 0;
-  const nextStart = now < start ? start : at(now, times.suhur, 1);
+  let progress = 0;
+  let body;
+
+  if (!times) {
+    body = (
+      <>
+        <p className="mt-6 text-2xl font-semibold text-paper">Set today's fasting times</p>
+        <p className="mt-2 max-w-md text-paper/75">
+          Enter when your fast begins and ends. The arch fills as the day goes
+          on, and your readings during the fast are listed below.
+        </p>
+      </>
+    );
+  } else {
+    const start = at(now, times.suhur);
+    const end = at(now, times.iftar);
+    const fasting = now >= start && now < end;
+    const nextStart = now < start ? start : at(now, times.suhur, 1);
+    progress = fasting
+      ? (now.getTime() - start.getTime()) / (end.getTime() - start.getTime())
+      : now >= end
+        ? 1
+        : 0;
+
+    body = fasting ? (
+      <>
+        <p className="mt-6 font-medium text-[#f2c46b]">Fasting now</p>
+        <p className="mt-1 text-[clamp(2.6rem,7vw,4rem)] font-semibold leading-none tracking-[-0.03em] text-paper tabular">
+          {duration(end.getTime() - now.getTime())}
+        </p>
+        <p className="mt-2 text-paper/75">until iftar at {times.iftar}</p>
+        <div
+          className="mt-6 h-2.5 max-w-md overflow-hidden rounded-full bg-white/15"
+          role="progressbar"
+          aria-label="Fast completed"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(progress * 100)}>
+          <motion.div
+            className="h-full rounded-full bg-gradient-to-r from-[#e39a2d] to-[#f6e3b0]"
+            initial={{ width: 0 }}
+            animate={{ width: `${progress * 100}%` }}
+            transition={{ duration: 1.6, ease: [0.22, 1, 0.36, 1], delay: 0.3 }}
+          />
+        </div>
+        <div className="mt-2 flex max-w-md justify-between text-sm text-paper/60 tabular">
+          <span>Began {times.suhur}</span>
+          <span>Iftar {times.iftar}</span>
+        </div>
+      </>
+    ) : (
+      <>
+        <p className="mt-6 font-medium text-[#f2c46b]">
+          {now >= end ? "Today's fast is complete" : "Not fasting yet"}
+        </p>
+        <p className="mt-1 text-[clamp(2.2rem,6vw,3.25rem)] font-semibold leading-none tracking-[-0.03em] text-paper tabular">
+          {duration(nextStart.getTime() - now.getTime())}
+        </p>
+        <p className="mt-2 text-paper/75">until the next fast begins at {times.suhur}</p>
+      </>
+    );
+  }
 
   return (
-    <Panel
-      title={fasting ? "Fasting now" : "Not fasting now"}
-      action={
-        <Button variant="quiet" onClick={onEdit} icon={<Pencil size={15} aria-hidden />}>
-          Edit times
-        </Button>
-      }>
-      {fasting ? (
-        <>
-          <p className="flex flex-wrap items-baseline gap-x-3">
-            <span className="text-5xl font-semibold tracking-[-0.02em] tabular">
-              {duration(end.getTime() - now.getTime())}
-            </span>
-            <span className="text-ink-2">until iftar at {times.iftar}</span>
-          </p>
-          <div
-            className="mt-5 h-3 overflow-hidden rounded-full bg-line"
-            role="progressbar"
-            aria-label="Fast completed"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={Math.round(progress * 100)}>
-            <div className="h-full rounded-full bg-range" style={{ width: `${progress * 100}%` }} />
+    <motion.section
+      variants={rise}
+      aria-labelledby="ramadan-title"
+      className="relative isolate overflow-hidden rounded-[28px] bg-[radial-gradient(120%_90%_at_85%_0%,#164a5c_0%,#0b2530_55%,#081c24_100%)] text-paper shadow-float">
+      <ZelligeBand height={24} className="block" />
+      <Stars className="absolute inset-x-0 top-4 -z-10 h-2/3 w-full" />
+
+      <div className="grid items-end gap-8 px-6 pb-8 pt-6 sm:px-9 md:grid-cols-[minmax(0,1fr)_auto] md:pb-10">
+        <div className="relative">
+          <div className="flex items-center gap-3">
+            <Crescent className="size-9" />
+            <p lang="ar" dir="rtl" className="text-lg text-[#f2c46b]">
+              رمضان كريم
+            </p>
           </div>
-          <div className="mt-2 flex justify-between text-sm text-ink-3 tabular">
-            <span>Began {times.suhur}</span>
-            <span>Iftar {times.iftar}</span>
-          </div>
-        </>
-      ) : (
-        <p className="text-ink-2">
-          The next fast begins at <span className="font-medium text-ink">{times.suhur}</span>,
-          in {duration(nextStart.getTime() - now.getTime())}. Today's fast ran
-          from {times.suhur} to {times.iftar}.
-        </p>
-      )}
-    </Panel>
+          <h1 id="ramadan-title" className="mt-4 text-[2.25rem] font-semibold leading-[1.05] tracking-[-0.03em] md:text-[2.75rem]">
+            Ramadan
+          </h1>
+          {body}
+          {times && (
+            <Button
+              variant="secondary"
+              onClick={onEdit}
+              icon={<Pencil size={15} aria-hidden />}
+              className="mt-7 border-white/25 bg-white/5 text-paper hover:bg-white/15">
+              Edit times
+            </Button>
+          )}
+        </div>
+
+        {/* The arch, with lanterns hanging in front of it */}
+        <div className="relative mx-auto w-[150px] sm:w-[200px] md:mx-0 md:w-[250px]">
+          <FastArch progress={progress} className="w-full drop-shadow-[0_20px_40px_rgb(0_0_0/0.35)]" />
+          {times && (
+            <p className="absolute inset-x-0 bottom-4 text-center text-xs font-medium text-[#08202a] sm:bottom-6 sm:text-sm">
+              <span className="rounded-full bg-[#fbe7b2]/90 px-2.5 py-1 tabular">
+                {Math.round(progress * 100)}% of the fast
+              </span>
+            </p>
+          )}
+        </div>
+      </div>
+
+      {/* Lanterns hang from the top edge, beside the arch */}
+      <Lantern className="pointer-events-none absolute top-3 right-[1.5%] hidden w-16 sm:block" chain={40} delay={0.4} />
+      <Lantern className="pointer-events-none absolute top-3 right-[29%] hidden w-14 md:block" chain={18} delay={1.3} swing={4} />
+      <Lantern className="pointer-events-none absolute top-3 left-[47%] hidden w-11 lg:block" chain={70} delay={2.1} swing={2.5} />
+      <Lantern className="pointer-events-none absolute top-3 right-3 w-12 sm:hidden" chain={20} delay={0.6} />
+    </motion.section>
   );
 }
 
@@ -259,26 +330,32 @@ function FastReadings({ times }: { times: FastTimes }) {
 function Guidance() {
   return (
     <Panel
-      title="Fasting safely with diabetes"
+      className="overflow-hidden pt-0 md:pt-0"
+      title={
+        <>
+          <ZelligeBand height={14} className="-mx-5 mb-5 block w-[calc(100%+2.5rem)] md:-mx-6 md:w-[calc(100%+3rem)]" />
+          Fasting safely with diabetes
+        </>
+      }
       description="General guidance from the IDF-DAR Diabetes and Ramadan guidelines. It isn't personal advice.">
       <ul className="space-y-3 text-[15px] text-ink">
         <li className="flex gap-3">
-          <span className="mt-2 size-1.5 shrink-0 rounded-full bg-range" aria-hidden />
+          <StarMark className="mt-0.5 size-4 shrink-0" />
           Break the fast if glucose falls below {BREAK_LOW} mg/dL or rises
           above {BREAK_HIGH} mg/dL, or if you feel unwell.
         </li>
         <li className="flex gap-3">
-          <span className="mt-2 size-1.5 shrink-0 rounded-full bg-range" aria-hidden />
+          <StarMark className="mt-0.5 size-4 shrink-0" />
           Check several times a day: before suhur, mid-morning, mid-afternoon,
           before iftar and two hours after it.
         </li>
         <li className="flex gap-3">
-          <span className="mt-2 size-1.5 shrink-0 rounded-full bg-range" aria-hidden />
+          <StarMark className="mt-0.5 size-4 shrink-0" />
           Agree any change to your insulin doses or timing with your doctor
           before Ramadan begins.
         </li>
         <li className="flex gap-3">
-          <span className="mt-2 size-1.5 shrink-0 rounded-full bg-range" aria-hidden />
+          <StarMark className="mt-0.5 size-4 shrink-0" />
           Eat suhur as late as possible, and drink plenty of water between
           iftar and suhur.
         </li>
@@ -301,13 +378,10 @@ export function RamadanPage() {
 
   return (
     <>
-      <PageHeader
-        title="Ramadan"
-        description="Follow your fast alongside your readings, so a low or high doesn't go unnoticed."
-      />
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+      <RamadanHero times={times} onEdit={() => setEditing(true)} />
+      <div className="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
         <div className="grid content-start gap-5">
-          {!times || editing ? (
+          {(!times || editing) && (
             <Panel
               title={times ? "Edit fasting times" : "Set your fasting times"}
               description="Enter today's times for where you live. The countdown and the readings below use them.">
@@ -317,8 +391,6 @@ export function RamadanPage() {
                 onCancel={times ? () => setEditing(false) : undefined}
               />
             </Panel>
-          ) : (
-            <FastStatus times={times} onEdit={() => setEditing(true)} />
           )}
           {times && <FastReadings times={times} />}
         </div>

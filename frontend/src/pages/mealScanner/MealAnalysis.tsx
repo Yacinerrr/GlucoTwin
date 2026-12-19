@@ -1,7 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "motion/react";
-import { Camera, ImageUp, RotateCcw } from "lucide-react";
+import { Camera, ImageUp, RotateCcw, ScanLine } from "lucide-react";
 import {
   Button,
   Notice,
@@ -146,10 +146,10 @@ export default function MealAnalysis() {
                   <label
                     key={c.value}
                     className={cx(
-                      "relative flex min-h-11 cursor-pointer flex-col rounded-control border px-4 py-3 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ink",
+                      "relative flex min-h-11 cursor-pointer flex-col rounded-[18px] border px-4 py-3 transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-forest",
                       checked
-                        ? "border-ink bg-paper shadow-[inset_0_0_0_1px_var(--color-ink)]"
-                        : "border-mist hover:border-ink-3",
+                        ? "border-forest bg-mint shadow-[inset_0_0_0_1px_var(--color-forest)]"
+                        : "border-mist hover:border-range hover:bg-mint/50",
                     )}>
                     <input
                       type="radio"
@@ -183,11 +183,36 @@ export default function MealAnalysis() {
             />
             {imagePreview ? (
               <div className="overflow-hidden rounded-panel border border-line">
-                <img
-                  src={imagePreview}
-                  alt="Your meal photo"
-                  className="aspect-[16/10] max-h-72 w-full object-cover"
-                />
+                <div className="relative">
+                  <motion.img
+                    key={imagePreview}
+                    src={imagePreview}
+                    alt="Your meal photo"
+                    className="aspect-[16/10] max-h-72 w-full object-cover"
+                    initial={{ opacity: 0, scale: 1.04 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+                  />
+                  {/* While the model looks at the photo, a scan frame sweeps it. */}
+                  <AnimatePresence>
+                    {isLoading && (
+                      <motion.div
+                        aria-hidden
+                        className="absolute inset-0 bg-forest/25"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}>
+                        <div className="absolute inset-4 rounded-[14px] border-2 border-dashed border-white/70" />
+                        <motion.div
+                          className="absolute inset-x-4 h-0.5 rounded-full bg-[#8fdcb9] shadow-[0_0_16px_4px_rgb(143_220_185/0.6)]"
+                          initial={{ top: "8%" }}
+                          animate={{ top: ["8%", "92%", "8%"] }}
+                          transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
+                        />
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
                 <div className="flex items-center justify-between gap-3 border-t border-line bg-paper px-3 py-2">
                   <span className="truncate text-sm text-ink-2">{imageFile?.name}</span>
                   <label
@@ -200,8 +225,10 @@ export default function MealAnalysis() {
             ) : (
               <label
                 htmlFor={fileId}
-                className="flex aspect-[16/10] max-h-72 w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-panel border border-dashed border-mist bg-paper text-center transition-colors hover:border-ink-3">
-                <Camera size={28} className="text-ink-2" aria-hidden />
+                className="group flex aspect-[16/10] max-h-72 w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-panel border border-dashed border-mint-2 bg-mint/60 text-center transition-colors hover:border-range hover:bg-mint">
+                <span className="mb-1 grid size-14 place-items-center rounded-full bg-surface text-forest shadow-card transition-transform duration-300 group-hover:-translate-y-1">
+                  <Camera size={24} aria-hidden />
+                </span>
                 <span className="font-medium text-ink">Take or choose a photo</span>
                 <span className="text-sm text-ink-3">JPG, PNG or WebP. A clear, top-down shot works best.</span>
               </label>
@@ -243,7 +270,7 @@ export default function MealAnalysis() {
                   exit={{ opacity: 0 }}
                   transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}>
                   <p className="text-sm text-ink-2">Looks like</p>
-                  <p className="mt-1 text-3xl font-semibold tracking-[-0.01em] text-ink">
+                  <p className="mt-1 text-3xl font-semibold tracking-[-0.02em] text-forest">
                     {prettyLabel(prediction.food_name)}
                   </p>
                   <div className="mt-4">
@@ -253,13 +280,15 @@ export default function MealAnalysis() {
                         {(prediction.confidence * 100).toFixed(0)}%
                       </span>
                     </div>
-                    <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-line" aria-hidden>
-                      <div
+                    <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-line" aria-hidden>
+                      <motion.div
                         className={cx(
                           "h-full rounded-full",
                           prediction.confidence >= 0.5 ? "bg-range" : "bg-high",
                         )}
-                        style={{ width: `${prediction.confidence * 100}%` }}
+                        initial={{ width: 0 }}
+                        animate={{ width: `${prediction.confidence * 100}%` }}
+                        transition={{ duration: 1, ease: [0.22, 1, 0.36, 1], delay: 0.2 }}
                       />
                     </div>
                   </div>
@@ -289,9 +318,12 @@ export default function MealAnalysis() {
                   Looking at your photo
                 </motion.p>
               ) : (
-                <motion.div key="empty" className="text-ink-2">
-                  <p>Nothing analysed yet.</p>
-                  <p className="mt-1 text-sm">
+                <motion.div key="empty" className="flex flex-col items-center py-6 text-center text-ink-2">
+                  <span className="grid size-14 place-items-center rounded-full bg-mint text-range">
+                    <ScanLine size={24} aria-hidden />
+                  </span>
+                  <p className="mt-3 font-medium text-ink">Nothing analysed yet</p>
+                  <p className="mt-1 max-w-xs text-sm">
                     Choose a cuisine and add a photo, then select Identify dish.
                   </p>
                 </motion.div>

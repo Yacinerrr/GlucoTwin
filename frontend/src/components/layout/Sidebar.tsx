@@ -1,4 +1,5 @@
 import { LogOut } from "lucide-react";
+import { motion } from "motion/react";
 import { Link, NavLink } from "react-router-dom";
 import { useAuth } from "../../context/Authcontext";
 import { Wordmark } from "../brand/Mark";
@@ -14,7 +15,7 @@ export function Sidebar() {
         <Wordmark />
       </Link>
 
-      <nav aria-label="Main" className="mt-10 flex flex-col gap-0.5">
+      <nav aria-label="Main" className="isolate mt-10 flex flex-col gap-0.5">
         {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
           <NavLink
             key={to}
@@ -23,12 +24,20 @@ export function Sidebar() {
               [
                 "group relative flex min-h-11 items-center gap-3 rounded-full px-4 text-[15px] transition-colors",
                 isActive
-                  ? "bg-forest font-medium text-paper"
+                  ? "font-medium text-paper"
                   : "text-ink-2 hover:bg-mint hover:text-forest",
               ].join(" ")
             }>
             {({ isActive }) => (
               <>
+                {isActive && (
+                  <motion.span
+                    layoutId="sidebar-active"
+                    aria-hidden
+                    className="absolute inset-0 -z-10 rounded-full bg-forest"
+                    transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                  />
+                )}
                 <Icon size={18} strokeWidth={isActive ? 2.2 : 1.8} aria-hidden />
                 {label}
               </>

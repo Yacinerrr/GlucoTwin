@@ -108,7 +108,17 @@ function ReadingHero() {
   const TrendIcon = trend ? TREND_COPY[trend].icon : null;
 
   return (
-    <Panel>
+    <Panel className="relative isolate overflow-hidden bg-gradient-to-br from-surface via-surface to-mint">
+      {/* Slow rings behind the number, the same motif as the home page */}
+      <div aria-hidden className="pointer-events-none absolute -right-24 -top-24 -z-10 hidden size-[420px] sm:block">
+        <motion.div
+          className="absolute inset-0 rounded-full border border-mint-2"
+          animate={{ scale: [1, 1.05, 1] }}
+          transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
+        />
+        <div className="absolute inset-16 rounded-full border border-mint-2" />
+        <div className="absolute inset-32 rounded-full bg-mint/70" />
+      </div>
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
         <p className="text-sm font-medium text-ink-2">Current reading</p>
         <p className="text-sm text-ink-3">
@@ -123,7 +133,7 @@ function ReadingHero() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
           className="flex items-baseline gap-2">
-          <span className="text-reading font-semibold tracking-[-0.03em] tabular text-ink">
+          <span className="text-reading font-semibold tracking-[-0.04em] tabular text-forest">
             {formatValue(latest.value)}
           </span>
           <span className="text-lg text-ink-2">mg/dL</span>

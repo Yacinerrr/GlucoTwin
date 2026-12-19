@@ -149,9 +149,14 @@ function DoseCalculator() {
           <div className={loading ? "opacity-60 transition-opacity" : ""}>
             <p className="text-sm text-ink-2">Suggested dose</p>
             <p className="mt-1 flex items-baseline gap-2">
-              <span className="text-5xl font-semibold tracking-[-0.02em] tabular">
+              <motion.span
+                key={prediction.recommended_dose}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+                className="text-5xl font-semibold tracking-[-0.03em] tabular text-forest">
                 {prediction.recommended_dose.toFixed(1)}
-              </span>
+              </motion.span>
               <span className="text-lg text-ink-2">units</span>
             </p>
             {prediction.blocked && (
@@ -347,13 +352,25 @@ function TimeInRangePanel() {
     body = (
       <>
         <p className="flex items-baseline gap-2">
-          <span className="text-5xl font-semibold tracking-[-0.02em] tabular">{tir.in}%</span>
+          <motion.span
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+            className="text-5xl font-semibold tracking-[-0.03em] tabular text-forest">
+            {tir.in}%
+          </motion.span>
           <span className="text-ink-2">of readings in range</span>
         </p>
         <div className="mt-5 flex h-3 overflow-hidden rounded-full bg-line" aria-hidden>
           {rows.map((r) =>
             r.value > 0 ? (
-              <span key={r.key} className={r.fill} style={{ width: `${r.value}%` }} />
+              <motion.span
+                key={r.key}
+                className={r.fill}
+                initial={{ width: 0 }}
+                animate={{ width: `${r.value}%` }}
+                transition={{ duration: 1, ease: [0.22, 1, 0.36, 1], delay: 0.25 }}
+              />
             ) : null,
           )}
         </div>

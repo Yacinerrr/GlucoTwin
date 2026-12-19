@@ -1,6 +1,8 @@
 import { Plus } from "lucide-react";
 import { Suspense, useEffect } from "react";
 import { Outlet, useLocation } from "react-router-dom";
+import { motion } from "motion/react";
+import { pageEnter } from "../../lib/motion";
 import { Sidebar } from "./Sidebar";
 import { MobileTabBar } from "./MobileTabBar";
 import { CurrentPatientTab } from "./CurrentPatientTab";
@@ -59,9 +61,11 @@ export function AppLayout() {
           <main
             id="main"
             className="mx-auto w-full max-w-6xl flex-1 px-4 pb-28 pt-6 md:px-8 md:pt-8 lg:pb-12">
-            <Suspense fallback={<LoadingBlock />}>
-              <Outlet />
-            </Suspense>
+            <motion.div key={pathname} variants={pageEnter} initial="hidden" animate="show">
+              <Suspense fallback={<LoadingBlock />}>
+                <Outlet />
+              </Suspense>
+            </motion.div>
           </main>
         </div>
       </div>

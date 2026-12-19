@@ -7,6 +7,8 @@ import {
   type SelectHTMLAttributes,
 } from "react";
 import { LoaderCircle } from "lucide-react";
+import { motion } from "motion/react";
+import { EASE, rise } from "../../lib/motion";
 
 import { cx } from "../../lib/cx";
 
@@ -83,8 +85,10 @@ export function Panel({
   as: Tag = "section",
 }: PanelProps) {
   const headingId = useId();
+  const M = motion[Tag];
   return (
-    <Tag
+    <M
+      variants={rise}
       aria-labelledby={title ? headingId : undefined}
       className={cx(
         "rounded-panel border border-white bg-surface p-5 shadow-card md:p-6",
@@ -106,7 +110,7 @@ export function Panel({
         </div>
       )}
       {children}
-    </Tag>
+    </M>
   );
 }
 
@@ -293,14 +297,25 @@ export function PageHeader({
   action?: ReactNode;
 }) {
   return (
-    <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <header className="mb-7 flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0 max-w-2xl">
-        <h1 className="text-[1.75rem] font-semibold tracking-[-0.01em] text-ink md:text-[2rem]">
-          {title}
+        <h1 className="overflow-hidden pb-[0.06em] text-[2rem] font-semibold leading-[1.1] tracking-[-0.03em] text-forest md:text-[2.5rem]">
+          <motion.span
+            className="block"
+            variants={{
+              hidden: { y: "105%" },
+              show: { y: 0, transition: { duration: 0.8, ease: EASE } },
+            }}>
+            {title}
+          </motion.span>
         </h1>
-        {description && <p className="mt-1.5 text-ink-2">{description}</p>}
+        {description && (
+          <motion.p variants={rise} className="mt-2 text-ink-2">
+            {description}
+          </motion.p>
+        )}
       </div>
-      {action}
+      {action && <motion.div variants={rise}>{action}</motion.div>}
     </header>
   );
 }

@@ -1,4 +1,5 @@
 import { NavLink } from "react-router-dom";
+import { motion } from "motion/react";
 import { NAV_ITEMS } from "./navItems";
 
 /** Bottom tab bar for phones and tablets (below lg). */
@@ -21,7 +22,15 @@ export function MobileTabBar() {
               {({ isActive }) => (
                 <>
                   <span
-                    className={`grid h-7 w-12 place-items-center rounded-full ${isActive ? "bg-forest text-paper" : ""}`}>
+                    className={`relative isolate grid h-7 w-12 place-items-center rounded-full ${isActive ? "text-paper" : ""}`}>
+                    {isActive && (
+                      <motion.span
+                        layoutId="tabbar-active"
+                        aria-hidden
+                        className="absolute inset-0 -z-10 rounded-full bg-forest"
+                        transition={{ type: "spring", stiffness: 420, damping: 34 }}
+                      />
+                    )}
                     <Icon size={19} strokeWidth={isActive ? 2.2 : 1.8} aria-hidden />
                   </span>
                   {label}
