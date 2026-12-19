@@ -1,18 +1,23 @@
-// pages/auth.tsx or components/AuthScreen.tsx
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import {
-  FaEnvelope,
-  FaLock,
-  FaUser,
-  FaArrowRight,
-  FaHospital,
-  FaPhone,
-} from "react-icons/fa";
+import { AnimatePresence, motion } from "motion/react";
 import { useAuth } from "../../context/Authcontext";
+import { Wordmark } from "../../components/brand/Mark";
+import { RangeBand } from "../../components/glucose/RangeBand";
+import {
+  Button,
+  Notice,
+  SelectField,
+  TextField,
+  cx,
+} from "../../components/ui";
 
-// Define user types
 type UserRole = "doctor" | "patient";
+
+const ROLES: { value: UserRole; label: string }[] = [
+  { value: "patient", label: "Patient" },
+  { value: "doctor", label: "Doctor" },
+];
 
 export default function AuthScreen() {
   const navigate = useNavigate();
@@ -47,11 +52,9 @@ export default function AuthScreen() {
 
     try {
       if (isLogin) {
-        // Login
         await login(email, password);
         navigate("/dashboard");
       } else {
-        // Register
         if (role === "doctor") {
           await register(
             {
@@ -80,12 +83,15 @@ export default function AuthScreen() {
         }
         navigate("/dashboard");
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Auth error:", err);
-      if (err.response?.data?.detail) {
-        setError(err.response.data.detail);
+      const detail = (err as { response?: { data?: { detail?: unknown } } }).response?.data?.detail;
+      if (typeof detail === "string") {
+        setError(detail);
+      } else if (!(err as { response?: unknown }).response) {
+        setError("Can't reach the GlucoTwin server. Check that it's running, then try again.");
       } else {
-        setError("An error occurred. Please try again.");
+        setError(isLogin ? "Couldn't log in. Check your email and password." : "Couldn't create your account. Check the details and try again.");
       }
     } finally {
       setIsLoading(false);
@@ -93,312 +99,160 @@ export default function AuthScreen() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F4F7FB] flex items-center justify-center p-4 font-sans text-slate-800">
-      <div className="w-full max-w-5xl bg-white rounded-3xl shadow-xl overflow-hidden flex flex-col md:flex-row h-[600px]">
-        {/* Left Side: Branding & Welcome */}
-        <div className="hidden md:flex w-1/2 bg-[#0052CC] p-12 flex-col justify-between relative overflow-hidden">
-          <div className="absolute -top-24 -left-24 w-64 h-64 bg-white opacity-5 rounded-full"></div>
-          <div className="absolute -bottom-24 -right-24 w-80 h-80 bg-white opacity-10 rounded-full"></div>
-
-          <div className="relative z-10">
-            <h1 className="text-2xl font-bold text-white mb-2">
-              Clinical Sanctuary
-            </h1>
-            <p className="text-blue-200 text-sm">
-              Patient Portal & Nutritional Intelligence
+    <div className="grid min-h-dvh bg-paper lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+      {/* Brand panel */}
+      <aside className="hidden flex-col justify-between bg-ink p-12 text-paper lg:flex">
+        <Wordmark inverse />
+        <div className="max-w-md">
+          <p className="text-[2.5rem] font-semibold leading-[1.1] tracking-[-0.02em]">
+            Your glucose, in context.
+          </p>
+          <p className="mt-4 text-lg text-paper/75">
+            Log readings, see where they sit in your target range, get a dose
+            suggestion for a meal, and share it all with your doctor.
+          </p>
+          <div className="mt-10 rounded-panel bg-paper p-5 text-ink">
+            <p className="text-sm text-ink-2">Target range</p>
+            <p className="mt-1 text-2xl font-semibold tabular">
+              70 to 180 <span className="text-base font-normal text-ink-2">mg/dL</span>
             </p>
-          </div>
-
-          <div className="relative z-10">
-            <h2 className="text-4xl font-bold text-white mb-6 leading-tight">
-              {isLogin
-                ? "Welcome back to your health journey."
-                : "Start optimizing your nutrition today."}
-            </h2>
-            <p className="text-blue-100 mb-8 max-w-md">
-              Access your personalized dashboard, AI-powered meal analysis, and
-              real-time glycemic impact forecasting all in one place.
-            </p>
-
-            <div className="bg-white/10 backdrop-blur-sm p-4 rounded-2xl border border-white/20">
-              <div className="flex items-center gap-3 mb-2">
-                <div className="flex gap-1 text-teal-300 text-xs">
-                  ★ ★ ★ ★ ★
-                </div>
-              </div>
-              <p className="text-white text-sm italic opacity-90">
-                "The AI meal recognition has completely transformed how I manage
-                my daily carb allowance."
-              </p>
-            </div>
+            <RangeBand value={118} size="sm" className="mt-4" showScale animate />
           </div>
         </div>
+        <p className="text-sm text-paper/60">
+          GlucoTwin supports your care plan. It doesn't replace your care team.
+        </p>
+      </aside>
 
-        {/* Right Side: Auth Form */}
-        <div className="w-full md:w-1/2 p-8 md:p-14 flex flex-col justify-center overflow-y-auto">
-          <div className="max-w-md w-full mx-auto">
-            {/* Error Message */}
-            {error && (
-              <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-xl text-red-600 text-sm">
-                {error}
-              </div>
-            )}
+      {/* Form */}
+      <main className="flex items-start justify-center px-5 py-10 sm:items-center sm:px-8">
+        <div className="w-full max-w-md">
+          <div className="mb-8 lg:hidden">
+            <Wordmark />
+          </div>
 
-            <div className="mb-8">
-              <h2 className="text-3xl font-bold text-slate-900 mb-2">
-                {isLogin ? "Sign In" : "Create Account"}
-              </h2>
-              <p className="text-slate-500 text-sm">
-                {isLogin
-                  ? "Enter your credentials to access your portal."
-                  : "Fill in your details to join Clinical Sanctuary."}
-              </p>
-            </div>
+          <h1 className="text-3xl font-semibold tracking-[-0.02em] text-ink">
+            {isLogin ? "Log in" : "Create an account"}
+          </h1>
+          <p className="mt-2 text-ink-2">
+            {isLogin
+              ? "Welcome back. Enter your email and password."
+              : "It takes a minute. Only the starred fields are required."}
+          </p>
 
-            {/* Role Selection for Sign Up */}
+          <form className="mt-8 grid gap-4" onSubmit={handleSubmit} noValidate={false}>
             {!isLogin && (
-              <div className="mb-6">
-                <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">
-                  I am a:
-                </label>
-                <div className="flex gap-4">
-                  <button
-                    type="button"
-                    onClick={() => setRole("patient")}
-                    className={`flex-1 py-2 px-4 rounded-lg font-medium transition-all ${
-                      role === "patient"
-                        ? "bg-[#0052CC] text-white"
-                        : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                    }`}>
-                    Patient
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setRole("doctor")}
-                    className={`flex-1 py-2 px-4 rounded-lg font-medium transition-all ${
-                      role === "doctor"
-                        ? "bg-[#0052CC] text-white"
-                        : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-                    }`}>
-                    Doctor
-                  </button>
+              <fieldset>
+                <legend className="mb-2 text-sm font-medium text-ink">I'm a</legend>
+                <div className="grid grid-cols-2 rounded-control border border-mist bg-surface p-1">
+                  {ROLES.map((r) => (
+                    <label
+                      key={r.value}
+                      className={cx(
+                        "relative flex min-h-10 cursor-pointer items-center justify-center rounded-[3px] text-sm font-medium transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ink",
+                        role === r.value ? "bg-ink text-paper" : "text-ink-2 hover:text-ink",
+                      )}>
+                      <input
+                        type="radio"
+                        name="role"
+                        value={r.value}
+                        checked={role === r.value}
+                        onChange={() => setRole(r.value)}
+                        className="sr-only"
+                      />
+                      {r.label}
+                    </label>
+                  ))}
                 </div>
-              </div>
+              </fieldset>
             )}
 
-            <form className="space-y-4" onSubmit={handleSubmit}>
-              {/* Name Field (Only for Sign Up) */}
-              {!isLogin && (
-                <div>
-                  <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">
-                    Full Name *
-                  </label>
-                  <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400">
-                      <FaUser />
-                    </div>
-                    <input
-                      type="text"
-                      value={fullName}
-                      onChange={(e) => setFullName(e.target.value)}
-                      required
-                      placeholder="John Doe"
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl py-3 pl-11 pr-4 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0052CC]/30 focus:border-[#0052CC] transition-all"
-                    />
-                  </div>
-                </div>
-              )}
+            {!isLogin && (
+              <TextField
+                label="Full name *"
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                required
+                autoComplete="name"
+              />
+            )}
 
-              {/* Doctor-specific fields */}
+            <TextField
+              label="Email *"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+              autoComplete="email"
+            />
+            <TextField
+              label="Password *"
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+              autoComplete={isLogin ? "current-password" : "new-password"}
+            />
+
+            <AnimatePresence initial={false} mode="popLayout">
               {!isLogin && role === "doctor" && (
-                <>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">
-                      Specialty
-                    </label>
-                    <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400">
-                        <FaHospital />
-                      </div>
-                      <input
-                        type="text"
-                        value={specialty}
-                        onChange={(e) => setSpecialty(e.target.value)}
-                        placeholder="Endocrinology"
-                        className="w-full bg-slate-50 border border-slate-200 rounded-xl py-3 pl-11 pr-4 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0052CC]/30 focus:border-[#0052CC] transition-all"
-                      />
-                    </div>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">
-                      Hospital
-                    </label>
-                    <input
-                      type="text"
-                      value={hospital}
-                      onChange={(e) => setHospital(e.target.value)}
-                      placeholder="City Hospital"
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl py-3 px-4 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0052CC]/30 focus:border-[#0052CC] transition-all"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">
-                      Phone
-                    </label>
-                    <div className="relative">
-                      <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400">
-                        <FaPhone />
-                      </div>
-                      <input
-                        type="tel"
-                        value={phone}
-                        onChange={(e) => setPhone(e.target.value)}
-                        placeholder="+1234567890"
-                        className="w-full bg-slate-50 border border-slate-200 rounded-xl py-3 pl-11 pr-4 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0052CC]/30 focus:border-[#0052CC] transition-all"
-                      />
-                    </div>
-                  </div>
-                </>
+                <motion.div
+                  key="doctor"
+                  initial={{ opacity: 0, y: -4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                  className="grid gap-4">
+                  <TextField label="Specialty" value={specialty} onChange={(e) => setSpecialty(e.target.value)} />
+                  <TextField label="Hospital or clinic" value={hospital} onChange={(e) => setHospital(e.target.value)} autoComplete="organization" />
+                  <TextField label="Phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="tel" />
+                </motion.div>
               )}
-
-              {/* Patient-specific fields */}
               {!isLogin && role === "patient" && (
-                <>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">
-                      Age
-                    </label>
-                    <input
-                      type="number"
-                      value={age}
-                      onChange={(e) => setAge(e.target.value)}
-                      placeholder="30"
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl py-3 px-4 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0052CC]/30 focus:border-[#0052CC] transition-all"
-                    />
+                <motion.div
+                  key="patient"
+                  initial={{ opacity: 0, y: -4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                  className="grid gap-4">
+                  <div className="grid grid-cols-2 gap-4">
+                    <TextField label="Age" type="number" min={0} max={120} value={age} onChange={(e) => setAge(e.target.value)} suffix="years" />
+                    <TextField label="Weight" type="number" step="0.1" min={0} value={weightKg} onChange={(e) => setWeightKg(e.target.value)} suffix="kg" />
                   </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">
-                      Weight (kg)
-                    </label>
-                    <input
-                      type="number"
-                      step="0.1"
-                      value={weightKg}
-                      onChange={(e) => setWeightKg(e.target.value)}
-                      placeholder="70.5"
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl py-3 px-4 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0052CC]/30 focus:border-[#0052CC] transition-all"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">
-                      Diabetes Type
-                    </label>
-                    <select
-                      value={diabetesType}
-                      onChange={(e) => setDiabetesType(e.target.value)}
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl py-3 px-4 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0052CC]/30 focus:border-[#0052CC] transition-all">
-                      <option value="">Select type</option>
-                      <option value="type1">Type 1</option>
-                      <option value="type2">Type 2</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">
-                      Doctor Invite Code (Optional)
-                    </label>
-                    <input
-                      type="text"
-                      value={doctorInviteCode}
-                      onChange={(e) => setDoctorInviteCode(e.target.value)}
-                      placeholder="Enter invite code if you have one"
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl py-3 px-4 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0052CC]/30 focus:border-[#0052CC] transition-all"
-                    />
-                  </div>
-                </>
+                  <SelectField label="Diabetes type" value={diabetesType} onChange={(e) => setDiabetesType(e.target.value)}>
+                    <option value="">Not set</option>
+                    <option value="type1">Type 1</option>
+                    <option value="type2">Type 2</option>
+                  </SelectField>
+                  <TextField
+                    label="Doctor's invite code"
+                    value={doctorInviteCode}
+                    onChange={(e) => setDoctorInviteCode(e.target.value)}
+                    autoComplete="off"
+                    hint="If your doctor gave you one. You can add it later from your profile."
+                  />
+                </motion.div>
               )}
+            </AnimatePresence>
 
-              {/* Email Field */}
-              <div>
-                <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">
-                  Email Address *
-                </label>
-                <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400">
-                    <FaEnvelope />
-                  </div>
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    required
-                    placeholder="you@example.com"
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl py-3 pl-11 pr-4 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0052CC]/30 focus:border-[#0052CC] transition-all"
-                  />
-                </div>
-              </div>
+            {error && <Notice tone="error">{error}</Notice>}
 
-              {/* Password Field */}
-              <div>
-                <div className="flex justify-between items-center mb-2">
-                  <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider">
-                    Password *
-                  </label>
-                  {isLogin && (
-                    <a
-                      href="#"
-                      className="text-xs font-bold text-[#0052CC] hover:underline">
-                      Forgot password?
-                    </a>
-                  )}
-                </div>
-                <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400">
-                    <FaLock />
-                  </div>
-                  <input
-                    type="password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    required
-                    placeholder="••••••••"
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl py-3 pl-11 pr-4 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0052CC]/30 focus:border-[#0052CC] transition-all"
-                  />
-                </div>
-              </div>
+            <Button type="submit" busy={isLoading} full className="mt-2">
+              {isLogin ? "Log in" : "Create account"}
+            </Button>
+          </form>
 
-              {/* Submit Button */}
-              <button
-                type="submit"
-                disabled={isLoading}
-                className="w-full bg-[#0052CC] hover:bg-blue-700 text-white font-bold py-3.5 rounded-xl transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2 mt-6 disabled:opacity-50 disabled:cursor-not-allowed">
-                {isLoading ? (
-                  <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-                ) : (
-                  <>
-                    {isLogin ? "Sign In" : "Create Account"}
-                    <FaArrowRight className="w-3 h-3" />
-                  </>
-                )}
-              </button>
-            </form>
-
-            {/* Toggle Login/Signup */}
-            <div className="mt-8 text-center">
-              <p className="text-sm text-slate-500">
-                {isLogin
-                  ? "Don't have an account yet?"
-                  : "Already have an account?"}
-                <button
-                  onClick={toggleAuthMode}
-                  disabled={isLoading}
-                  className="ml-2 font-bold text-[#0052CC] hover:underline focus:outline-none disabled:opacity-50">
-                  {isLogin ? "Sign up here" : "Sign in here"}
-                </button>
-              </p>
-            </div>
-          </div>
+          <p className="mt-6 text-ink-2">
+            {isLogin ? "New to GlucoTwin?" : "Already have an account?"}{" "}
+            <button
+              type="button"
+              onClick={toggleAuthMode}
+              disabled={isLoading}
+              className="min-h-11 font-medium text-ink underline decoration-mist underline-offset-4 hover:decoration-ink disabled:opacity-50">
+              {isLogin ? "Create an account" : "Log in"}
+            </button>
+          </p>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

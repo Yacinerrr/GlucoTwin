@@ -1,7 +1,16 @@
-import { useState } from "react";
-import { patientAPI } from "../../services/api";
-import { Edit2, Check, X, User, Heart, AlertTriangle } from "lucide-react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { Check, LogOut, Pencil } from "lucide-react";
 import { AxiosError } from "axios";
+import { patientAPI } from "../../services/api";
+import { useAuth } from "../../context/Authcontext";
+import {
+  Button,
+  Notice,
+  PageHeader,
+  Panel,
+  SelectField,
+  TextField,
+} from "../../components/ui";
 
 interface PatientData {
   id: number;
@@ -22,363 +31,288 @@ interface PatientProfileProps {
   patient: PatientData;
 }
 
+interface DoctorInfo {
+  full_name: string;
+  specialty?: string;
+  hospital?: string;
+  phone?: string;
+}
+
+const DIABETES_LABEL: Record<string, string> = {
+  type1: "Type 1",
+  type2: "Type 2",
+};
+
+function errorDetail(err: unknown, fallback: string) {
+  const detail = (err as AxiosError<{ detail?: unknown }>).response?.data?.detail;
+  return typeof detail === "string" ? detail : fallback;
+}
+
+function Detail({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div>
+      <dt className="text-sm text-ink-2">{label}</dt>
+      <dd className="mt-0.5 text-ink">{children || <span className="text-ink-3">Not set</span>}</dd>
+    </div>
+  );
+}
+
+function initialForm(p: PatientData) {
+  return {
+    full_name: p.full_name || "",
+    age: p.age?.toString() || "",
+    weight_kg: p.weight_kg?.toString() || "",
+    diabetes_type: p.diabetes_type || "",
+    insulin_ratio: p.insulin_ratio?.toString() || "10.0",
+    sensitivity: p.sensitivity?.toString() || "42.0",
+    target_glucose: p.target_glucose?.toString() || "110.0",
+  };
+}
+
+/* ---------------- Doctor link ---------------- */
+
+function DoctorLink({ linked }: { linked: boolean }) {
+  const [doctor, setDoctor] = useState<DoctorInfo | null>(null);
+  const [isLinked, setIsLinked] = useState(linked);
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isLinked) return;
+    patientAPI
+      .getMyDoctor()
+      .then((d) => setDoctor(d?.full_name ? d : null))
+      .catch((err) => console.error("Couldn't load doctor:", err));
+  }, [isLinked]);
+
+  const link = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!code.trim()) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await patientAPI.linkToDoctor(code.trim());
+      setMessage(res?.message ?? "Linked to your doctor.");
+      setIsLinked(true);
+    } catch (err) {
+      setError(errorDetail(err, "Couldn't link with this code. Check it with your doctor."));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Panel title="Your doctor">
+      {message && (
+        <Notice tone="success" icon={<Check size={16} />} className="mb-4">
+          {message}
+        </Notice>
+      )}
+      {isLinked ? (
+        doctor ? (
+          <dl className="grid gap-4 sm:grid-cols-2">
+            <Detail label="Name">Dr. {doctor.full_name}</Detail>
+            <Detail label="Specialty">{doctor.specialty}</Detail>
+            <Detail label="Hospital">{doctor.hospital}</Detail>
+            <Detail label="Phone">{doctor.phone}</Detail>
+          </dl>
+        ) : (
+          <p className="text-ink-2">You're linked to a doctor, who can see your readings and doses.</p>
+        )
+      ) : (
+        <form onSubmit={link}>
+          <p className="mb-4 text-ink-2">
+            Link to your doctor so they can follow your readings and doses. Ask
+            them for their invite code.
+          </p>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+            <TextField
+              label="Invite code"
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              autoComplete="off"
+              containerClassName="sm:w-64"
+            />
+            <Button type="submit" busy={busy} disabled={!code.trim()}>
+              Link doctor
+            </Button>
+          </div>
+          {error && (
+            <Notice tone="error" className="mt-4">
+              {error}
+            </Notice>
+          )}
+        </form>
+      )}
+    </Panel>
+  );
+}
+
+/* ---------------- Profile ---------------- */
+
 export default function PatientProfile({ patient }: PatientProfileProps) {
+  const { logout } = useAuth();
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
-
-  const [formData, setFormData] = useState({
-    full_name: patient.full_name || "",
-    age: patient.age?.toString() || "",
-    weight_kg: patient.weight_kg?.toString() || "",
-    diabetes_type: patient.diabetes_type || "",
-    insulin_ratio: patient.insulin_ratio?.toString() || "10.0",
-    sensitivity: patient.sensitivity?.toString() || "42.0",
-    target_glucose: patient.target_glucose?.toString() || "110.0",
-  });
+  const [saved, setSaved] = useState(() => initialForm(patient));
+  const [formData, setFormData] = useState(() => initialForm(patient));
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
   ) => {
     const { name, value } = e.target;
-    setFormData((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
+    setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleSave = async () => {
+  const handleSave = async (e: FormEvent) => {
+    e.preventDefault();
     try {
       setIsSaving(true);
       setError(null);
-
       const updateData = {
         full_name: formData.full_name,
         age: formData.age ? parseInt(formData.age) : undefined,
-        weight_kg: formData.weight_kg
-          ? parseFloat(formData.weight_kg)
-          : undefined,
+        weight_kg: formData.weight_kg ? parseFloat(formData.weight_kg) : undefined,
         diabetes_type: formData.diabetes_type || undefined,
-        insulin_ratio: formData.insulin_ratio
-          ? parseFloat(formData.insulin_ratio)
-          : undefined,
-        sensitivity: formData.sensitivity
-          ? parseFloat(formData.sensitivity)
-          : undefined,
-        target_glucose: formData.target_glucose
-          ? parseFloat(formData.target_glucose)
-          : undefined,
+        insulin_ratio: formData.insulin_ratio ? parseFloat(formData.insulin_ratio) : undefined,
+        sensitivity: formData.sensitivity ? parseFloat(formData.sensitivity) : undefined,
+        target_glucose: formData.target_glucose ? parseFloat(formData.target_glucose) : undefined,
       };
-
       await patientAPI.updateProfile(updateData);
+      setSaved(formData);
       setSuccess(true);
       setIsEditing(false);
-
-      setTimeout(() => setSuccess(false), 3000);
+      setTimeout(() => setSuccess(false), 4000);
     } catch (err) {
       console.error("Error updating profile:", err);
-      const axiosError = err as AxiosError<{ detail: string }>;
-      setError(axiosError.response?.data?.detail || "Failed to update profile");
+      setError(errorDetail(err, "Couldn't save your changes. Try again."));
     } finally {
       setIsSaving(false);
     }
   };
 
   const handleCancel = () => {
-    setFormData({
-      full_name: patient.full_name || "",
-      age: patient.age?.toString() || "",
-      weight_kg: patient.weight_kg?.toString() || "",
-      diabetes_type: patient.diabetes_type || "",
-      insulin_ratio: patient.insulin_ratio?.toString() || "10.0",
-      sensitivity: patient.sensitivity?.toString() || "42.0",
-      target_glucose: patient.target_glucose?.toString() || "110.0",
-    });
+    setFormData(saved);
     setIsEditing(false);
     setError(null);
   };
 
+  const view = saved;
+
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <p className="m-0 text-[10px] font-bold uppercase tracking-[0.13em] text-slate-500">
-            Profile
-          </p>
-          <h1 className="mt-1 font-['Sora'] text-[1.65rem] font-bold tracking-tight text-slate-800">
-            Your Health Profile
-          </h1>
-        </div>
-        <button
-          type="button"
-          onClick={() => setIsEditing(!isEditing)}
-          className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition ${
-            isEditing
-              ? "bg-slate-100 text-slate-700 hover:bg-slate-200"
-              : "bg-blue-600 text-white hover:bg-blue-700"
-          }`}>
-          <Edit2 size={14} />
-          {isEditing ? "Cancel" : "Edit Profile"}
-        </button>
-      </div>
-
-      {error && (
-        <div className="flex items-center gap-3 rounded-lg border border-rose-200 bg-rose-50 p-4">
-          <AlertTriangle size={20} className="text-rose-600" />
-          <p className="text-sm text-rose-800">{error}</p>
-        </div>
-      )}
+      <PageHeader
+        title="Profile"
+        description="Your details and the insulin settings GlucoTwin uses."
+        action={
+          !isEditing && (
+            <Button variant="secondary" onClick={() => setIsEditing(true)} icon={<Pencil size={15} aria-hidden />}>
+              Edit details
+            </Button>
+          )
+        }
+      />
 
       {success && (
-        <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-4">
-          <p className="text-sm font-semibold text-emerald-800">
-            ✓ Profile updated successfully
-          </p>
-        </div>
+        <Notice tone="success" icon={<Check size={16} />} className="mb-5">
+          Changes saved.
+        </Notice>
       )}
 
-      <div className="grid gap-3 md:grid-cols-2">
-        {/* Personal Information Card */}
-        <article className="rounded-2xl border border-slate-200 bg-white p-3.5 md:col-span-2">
-          <h2 className="m-0 font-['Sora'] text-base font-bold text-slate-800">
-            Personal Information
-          </h2>
-          <p className="mt-1 text-xs text-slate-500">
-            Your basic health and contact details
-          </p>
-
-          <div className="mt-4 grid gap-4 md:grid-cols-2">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700">
-                Full Name
-              </label>
-              <input
-                type="text"
-                name="full_name"
-                value={formData.full_name}
-                onChange={handleChange}
-                disabled={!isEditing}
-                className={`mt-1 w-full rounded-lg border px-3 py-2 text-sm ${
-                  isEditing
-                    ? "border-blue-300 bg-white"
-                    : "border-slate-200 bg-slate-50"
-                } ${!isEditing ? "cursor-not-allowed" : "focus:border-blue-500 focus:outline-none"}`}
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700">
-                Email
-              </label>
-              <input
-                type="email"
-                value={patient.email}
-                disabled
-                className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-600 cursor-not-allowed"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700">
-                Age
-              </label>
-              <input
-                type="number"
-                name="age"
-                value={formData.age}
-                onChange={handleChange}
-                disabled={!isEditing}
-                className={`mt-1 w-full rounded-lg border px-3 py-2 text-sm ${
-                  isEditing
-                    ? "border-blue-300 bg-white"
-                    : "border-slate-200 bg-slate-50"
-                } ${!isEditing ? "cursor-not-allowed" : "focus:border-blue-500 focus:outline-none"}`}
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700">
-                Weight (kg)
-              </label>
-              <input
-                type="number"
-                step="0.1"
-                name="weight_kg"
-                value={formData.weight_kg}
-                onChange={handleChange}
-                disabled={!isEditing}
-                className={`mt-1 w-full rounded-lg border px-3 py-2 text-sm ${
-                  isEditing
-                    ? "border-blue-300 bg-white"
-                    : "border-slate-200 bg-slate-50"
-                } ${!isEditing ? "cursor-not-allowed" : "focus:border-blue-500 focus:outline-none"}`}
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700">
-                Diabetes Type
-              </label>
-              <select
-                name="diabetes_type"
-                value={formData.diabetes_type}
-                onChange={handleChange}
-                disabled={!isEditing}
-                className={`mt-1 w-full rounded-lg border px-3 py-2 text-sm ${
-                  isEditing
-                    ? "border-blue-300 bg-white"
-                    : "border-slate-200 bg-slate-50"
-                } ${!isEditing ? "cursor-not-allowed" : "focus:border-blue-500 focus:outline-none"}`}>
-                <option value="">Select type</option>
-                <option value="type1">Type 1</option>
-                <option value="type2">Type 2</option>
-                <option value="gestational">Gestational</option>
-              </select>
-            </div>
-          </div>
-        </article>
-
-        {/* Medical Configuration Card */}
-        <article className="rounded-2xl border border-slate-200 bg-white p-3.5 md:col-span-2">
-          <h2 className="m-0 font-['Sora'] text-base font-bold text-slate-800">
-            Medical Configuration
-          </h2>
-          <p className="mt-1 text-xs text-slate-500">
-            Personalized insulin and glucose settings
-          </p>
-
-          <div className="mt-4 grid gap-4 md:grid-cols-3">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700">
-                Insulin Ratio
-              </label>
-              <input
-                type="number"
-                step="0.1"
-                name="insulin_ratio"
-                value={formData.insulin_ratio}
-                onChange={handleChange}
-                disabled={!isEditing}
-                className={`mt-1 w-full rounded-lg border px-3 py-2 text-sm ${
-                  isEditing
-                    ? "border-blue-300 bg-white"
-                    : "border-slate-200 bg-slate-50"
-                } ${!isEditing ? "cursor-not-allowed" : "focus:border-blue-500 focus:outline-none"}`}
-              />
-              <p className="mt-1 text-[10px] text-slate-500">
-                1 unit per X grams of carbs
-              </p>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700">
-                Sensitivity Factor
-              </label>
-              <input
-                type="number"
-                step="0.1"
-                name="sensitivity"
-                value={formData.sensitivity}
-                onChange={handleChange}
-                disabled={!isEditing}
-                className={`mt-1 w-full rounded-lg border px-3 py-2 text-sm ${
-                  isEditing
-                    ? "border-blue-300 bg-white"
-                    : "border-slate-200 bg-slate-50"
-                } ${!isEditing ? "cursor-not-allowed" : "focus:border-blue-500 focus:outline-none"}`}
-              />
-              <p className="mt-1 text-[10px] text-slate-500">
-                mg/dL per 1 unit
-              </p>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700">
-                Target Glucose
-              </label>
-              <input
-                type="number"
-                name="target_glucose"
-                value={formData.target_glucose}
-                onChange={handleChange}
-                disabled={!isEditing}
-                className={`mt-1 w-full rounded-lg border px-3 py-2 text-sm ${
-                  isEditing
-                    ? "border-blue-300 bg-white"
-                    : "border-slate-200 bg-slate-50"
-                } ${!isEditing ? "cursor-not-allowed" : "focus:border-blue-500 focus:outline-none"}`}
-              />
-              <p className="mt-1 text-[10px] text-slate-500">mg/dL</p>
-            </div>
-          </div>
-        </article>
-
-        {/* Status Information */}
-        <article className="rounded-2xl border border-slate-200 bg-white p-3.5">
-          <h2 className="m-0 text-sm font-bold text-slate-800">Status</h2>
-          <div className="mt-3 space-y-2">
-            <div className="flex items-center gap-2">
-              <User size={16} className="text-slate-500" />
-              <span className="text-sm text-slate-700">
-                {patient.doctor_id
-                  ? "✓ Linked to doctor"
-                  : "Not linked to doctor"}
-              </span>
-            </div>
-            {patient.is_ramadan_mode && (
-              <div className="flex items-center gap-2">
-                <Heart size={16} className="text-rose-500" />
-                <span className="text-sm text-slate-700">
-                  Ramadan Mode Active
-                </span>
+      <div className="grid gap-5 lg:grid-cols-2">
+        {isEditing ? (
+          <form onSubmit={handleSave} className="grid gap-5 lg:col-span-2 lg:grid-cols-2">
+            <Panel title="About you">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <TextField
+                  label="Full name"
+                  name="full_name"
+                  value={formData.full_name}
+                  onChange={handleChange}
+                  autoComplete="name"
+                  containerClassName="sm:col-span-2"
+                />
+                <TextField label="Age" name="age" type="number" min={0} max={120} value={formData.age} onChange={handleChange} suffix="years" />
+                <TextField label="Weight" name="weight_kg" type="number" step="0.1" min={0} value={formData.weight_kg} onChange={handleChange} suffix="kg" />
+                <SelectField
+                  label="Diabetes type"
+                  name="diabetes_type"
+                  value={formData.diabetes_type}
+                  onChange={handleChange}
+                  containerClassName="sm:col-span-2">
+                  <option value="">Not set</option>
+                  <option value="type1">Type 1</option>
+                  <option value="type2">Type 2</option>
+                </SelectField>
               </div>
-            )}
-          </div>
-        </article>
-
-        {/* Account Information */}
-        <article className="rounded-2xl border border-slate-200 bg-white p-3.5">
-          <h2 className="m-0 text-sm font-bold text-slate-800">Account</h2>
-          <div className="mt-3 space-y-2">
-            <div>
-              <p className="text-[10px] font-semibold text-slate-500">ID</p>
-              <p className="text-sm text-slate-700 font-mono">#{patient.id}</p>
-            </div>
-            {patient.created_at && (
-              <div>
-                <p className="text-[10px] font-semibold text-slate-500">
-                  JOINED
-                </p>
-                <p className="text-sm text-slate-700">
-                  {new Date(patient.created_at).toLocaleDateString()}
-                </p>
+            </Panel>
+            <Panel title="Insulin settings" description="Agree these values with your care team.">
+              <div className="grid gap-4">
+                <TextField label="Insulin-to-carb ratio" name="insulin_ratio" type="number" step="0.1" value={formData.insulin_ratio} onChange={handleChange} hint="1 unit covers this many grams of carbs" suffix="g/unit" />
+                <TextField label="Correction factor" name="sensitivity" type="number" step="0.1" value={formData.sensitivity} onChange={handleChange} hint="How much 1 unit lowers glucose" suffix="mg/dL" />
+                <TextField label="Target glucose" name="target_glucose" type="number" step="1" value={formData.target_glucose} onChange={handleChange} suffix="mg/dL" />
               </div>
-            )}
-          </div>
-        </article>
+            </Panel>
+            <div className="sticky bottom-[4.5rem] z-10 flex flex-col-reverse gap-2 rounded-panel border border-line bg-surface p-3 sm:flex-row sm:justify-end lg:bottom-4 lg:col-span-2">
+              {error && <Notice tone="error" className="sm:mr-auto">{error}</Notice>}
+              <Button variant="secondary" onClick={handleCancel} disabled={isSaving}>
+                Cancel
+              </Button>
+              <Button type="submit" busy={isSaving}>
+                Save changes
+              </Button>
+            </div>
+          </form>
+        ) : (
+          <>
+            <Panel title="About you">
+              <dl className="grid gap-4 sm:grid-cols-2">
+                <Detail label="Full name">{view.full_name}</Detail>
+                <Detail label="Email">{patient.email}</Detail>
+                <Detail label="Age">{view.age && `${view.age} years`}</Detail>
+                <Detail label="Weight">{view.weight_kg && `${view.weight_kg} kg`}</Detail>
+                <Detail label="Diabetes type">
+                  {DIABETES_LABEL[view.diabetes_type] ?? view.diabetes_type}
+                </Detail>
+              </dl>
+            </Panel>
+            <Panel title="Insulin settings">
+              <dl className="grid gap-4 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3">
+                <Detail label="Insulin-to-carb ratio">
+                  <span className="tabular">1 unit : {view.insulin_ratio} g</span>
+                </Detail>
+                <Detail label="Correction factor">
+                  <span className="tabular">{view.sensitivity} mg/dL per unit</span>
+                </Detail>
+                <Detail label="Target glucose">
+                  <span className="tabular">{view.target_glucose} mg/dL</span>
+                </Detail>
+              </dl>
+            </Panel>
+          </>
+        )}
+
+        <DoctorLink linked={Boolean(patient.doctor_id)} />
+
+        <Panel title="Account">
+          <dl className="grid gap-4 sm:grid-cols-2">
+            <Detail label="Account number">
+              <span className="tabular">{patient.id}</span>
+            </Detail>
+            <Detail label="Joined">
+              {patient.created_at && new Date(patient.created_at).toLocaleDateString()}
+            </Detail>
+            {patient.is_ramadan_mode && <Detail label="Ramadan mode">On</Detail>}
+          </dl>
+          <Button variant="secondary" onClick={logout} icon={<LogOut size={16} aria-hidden />} className="mt-5">
+            Log out
+          </Button>
+        </Panel>
       </div>
-
-      {isEditing && (
-        <div className="fixed bottom-0 left-0 right-0 flex gap-2 border-t border-slate-200 bg-white p-4 md:relative md:border-t-0 md:bg-transparent md:p-0">
-          <button
-            type="button"
-            onClick={handleCancel}
-            disabled={isSaving}
-            className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50">
-            <X size={16} />
-            Cancel
-          </button>
-          <button
-            type="button"
-            onClick={handleSave}
-            disabled={isSaving}
-            className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:opacity-50">
-            <Check size={16} />
-            {isSaving ? "Saving..." : "Save Changes"}
-          </button>
-        </div>
-      )}
     </>
   );
 }

@@ -1,15 +1,15 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { Check, Copy, LogOut, RefreshCw } from "lucide-react";
 import { doctorAPI } from "../../services/api";
+import { useAuth } from "../../context/Authcontext";
 import {
-  Edit2,
-  Check,
-  X,
-  Users,
-  Copy,
-  RefreshCw,
-  AlertTriangle,
-} from "lucide-react";
-import { AxiosError } from "axios";
+  Button,
+  EmptyState,
+  LoadingBlock,
+  Notice,
+  PageHeader,
+  Panel,
+} from "../../components/ui";
 
 interface DoctorData {
   id: number;
@@ -33,369 +33,133 @@ interface DoctorProfileProps {
   doctor: DoctorData;
 }
 
+function Detail({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div>
+      <dt className="text-sm text-ink-2">{label}</dt>
+      <dd className="mt-0.5 text-ink">{children || <span className="text-ink-3">Not set</span>}</dd>
+    </div>
+  );
+}
+
 export default function DoctorProfile({ doctor }: DoctorProfileProps) {
-  const [isEditing, setIsEditing] = useState(false);
-  const [isSaving, setIsSaving] = useState(false);
+  const { logout } = useAuth();
   const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
   const [copiedCode, setCopiedCode] = useState(false);
+  const [regenerating, setRegenerating] = useState(false);
   const [inviteCode, setInviteCode] = useState(doctor.invite_code || "");
   const [patients, setPatients] = useState<ProfilePatient[]>([]);
-  const [loadingPatients, setLoadingPatients] = useState(false);
-
-  const [formData, setFormData] = useState({
-    full_name: doctor.full_name || "",
-    specialty: doctor.specialty || "",
-    hospital: doctor.hospital || "",
-    phone: doctor.phone || "",
-  });
+  const [loadingPatients, setLoadingPatients] = useState(true);
 
   useEffect(() => {
-    fetchPatients();
+    doctorAPI
+      .getPatients()
+      .then(setPatients)
+      .catch((err) => console.error("Error fetching patients:", err))
+      .finally(() => setLoadingPatients(false));
   }, []);
 
-  const fetchPatients = async () => {
+  const handleCopyCode = async () => {
     try {
-      setLoadingPatients(true);
-      const patientsData = await doctorAPI.getPatients();
-      setPatients(patientsData);
-    } catch (err) {
-      console.error("Error fetching patients:", err);
-    } finally {
-      setLoadingPatients(false);
+      await navigator.clipboard.writeText(inviteCode);
+      setCopiedCode(true);
+      setTimeout(() => setCopiedCode(false), 2000);
+    } catch {
+      setError("Couldn't copy. Select the code and copy it by hand.");
     }
-  };
-
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
-  };
-
-  const handleSave = async () => {
-    try {
-      setIsSaving(true);
-      setError(null);
-
-      // Note: Doctor profile update endpoint may need to be created on the backend
-      // For now, this is a placeholder that shows the structure
-      setSuccess(true);
-      setIsEditing(false);
-
-      setTimeout(() => setSuccess(false), 3000);
-    } catch (err) {
-      console.error("Error updating profile:", err);
-      const axiosError = err as AxiosError<{ detail: string }>;
-      setError(axiosError.response?.data?.detail || "Failed to update profile");
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
-  const handleCancel = () => {
-    setFormData({
-      full_name: doctor.full_name || "",
-      specialty: doctor.specialty || "",
-      hospital: doctor.hospital || "",
-      phone: doctor.phone || "",
-    });
-    setIsEditing(false);
-    setError(null);
-  };
-
-  const handleCopyCode = () => {
-    navigator.clipboard.writeText(inviteCode);
-    setCopiedCode(true);
-    setTimeout(() => setCopiedCode(false), 2000);
   };
 
   const handleRegenerateCode = async () => {
     try {
+      setRegenerating(true);
+      setError(null);
       const result = await doctorAPI.regenerateInviteCode();
       setInviteCode(result.invite_code);
-      setSuccess(true);
-      setTimeout(() => setSuccess(false), 3000);
+      setNotice("New invite code created. The old code no longer works.");
+      setTimeout(() => setNotice(null), 5000);
     } catch (err) {
       console.error("Error regenerating code:", err);
-      setError("Failed to regenerate invite code");
+      setError("Couldn't create a new invite code. Try again.");
+    } finally {
+      setRegenerating(false);
     }
   };
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <p className="m-0 text-[10px] font-bold uppercase tracking-[0.13em] text-slate-500">
-            Profile
+      <PageHeader title="Profile" description="Your details and the code patients use to link to you." />
+
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Panel title="Invite code" description="Patients enter this code on their profile to link to you.">
+          <p className="select-all text-4xl font-semibold tracking-[0.08em] tabular text-ink">
+            {inviteCode || "None yet"}
           </p>
-          <h1 className="mt-1 font-['Sora'] text-[1.65rem] font-bold tracking-tight text-slate-800">
-            Doctor Profile
-          </h1>
-        </div>
-        <button
-          type="button"
-          onClick={() => setIsEditing(!isEditing)}
-          className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition ${
-            isEditing
-              ? "bg-slate-100 text-slate-700 hover:bg-slate-200"
-              : "bg-blue-600 text-white hover:bg-blue-700"
-          }`}>
-          <Edit2 size={14} />
-          {isEditing ? "Cancel" : "Edit Profile"}
-        </button>
+          <div className="mt-5 flex flex-wrap gap-3">
+            <Button
+              variant="secondary"
+              onClick={handleCopyCode}
+              disabled={!inviteCode}
+              icon={copiedCode ? <Check size={16} aria-hidden /> : <Copy size={16} aria-hidden />}>
+              {copiedCode ? "Copied" : "Copy code"}
+            </Button>
+            <Button
+              variant="quiet"
+              onClick={handleRegenerateCode}
+              busy={regenerating}
+              icon={<RefreshCw size={16} aria-hidden />}>
+              Create a new code
+            </Button>
+          </div>
+          {notice && <Notice tone="success" className="mt-4">{notice}</Notice>}
+          {error && <Notice tone="error" className="mt-4">{error}</Notice>}
+        </Panel>
+
+        <Panel title="About you">
+          <dl className="grid gap-4 sm:grid-cols-2">
+            <Detail label="Full name">Dr. {doctor.full_name}</Detail>
+            <Detail label="Email">{doctor.email}</Detail>
+            <Detail label="Specialty">{doctor.specialty}</Detail>
+            <Detail label="Hospital">{doctor.hospital}</Detail>
+            <Detail label="Phone">{doctor.phone}</Detail>
+            <Detail label="Joined">
+              {doctor.created_at && new Date(doctor.created_at).toLocaleDateString()}
+            </Detail>
+          </dl>
+          <p className="mt-4 text-sm text-ink-3">
+            Editing doctor details isn't available yet.
+          </p>
+        </Panel>
+
+        <Panel
+          title="Linked patients"
+          description={loadingPatients ? undefined : `${patients.length} ${patients.length === 1 ? "patient" : "patients"}`}>
+          {loadingPatients ? (
+            <LoadingBlock />
+          ) : patients.length === 0 ? (
+            <EmptyState title="No linked patients yet">
+              Share your invite code with a patient to link them.
+            </EmptyState>
+          ) : (
+            <ul className="divide-y divide-line">
+              {patients.map((p) => (
+                <li key={p.id} className="flex flex-wrap items-baseline justify-between gap-x-4 py-3">
+                  <span className="font-medium text-ink">{p.full_name}</span>
+                  <span className="text-sm text-ink-2">
+                    {p.diabetes_type?.replace("type", "Type ") || p.email}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+
+        <Panel title="Account">
+          <Button variant="secondary" onClick={logout} icon={<LogOut size={16} aria-hidden />}>
+            Log out
+          </Button>
+        </Panel>
       </div>
-
-      {error && (
-        <div className="flex items-center gap-3 rounded-lg border border-rose-200 bg-rose-50 p-4">
-          <AlertTriangle size={20} className="text-rose-600" />
-          <p className="text-sm text-rose-800">{error}</p>
-        </div>
-      )}
-
-      {success && (
-        <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-4">
-          <p className="text-sm font-semibold text-emerald-800">
-            ✓ Updated successfully
-          </p>
-        </div>
-      )}
-
-      <div className="grid gap-3 md:grid-cols-2">
-        {/* Professional Information Card */}
-        <article className="rounded-2xl border border-slate-200 bg-white p-3.5 md:col-span-2">
-          <h2 className="m-0 font-['Sora'] text-base font-bold text-slate-800">
-            Professional Information
-          </h2>
-          <p className="mt-1 text-xs text-slate-500">
-            Your medical credentials and contact details
-          </p>
-
-          <div className="mt-4 grid gap-4 md:grid-cols-2">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700">
-                Full Name
-              </label>
-              <input
-                type="text"
-                name="full_name"
-                value={formData.full_name}
-                onChange={handleChange}
-                disabled={!isEditing}
-                className={`mt-1 w-full rounded-lg border px-3 py-2 text-sm ${
-                  isEditing
-                    ? "border-blue-300 bg-white"
-                    : "border-slate-200 bg-slate-50"
-                } ${!isEditing ? "cursor-not-allowed" : "focus:border-blue-500 focus:outline-none"}`}
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700">
-                Email
-              </label>
-              <input
-                type="email"
-                value={doctor.email}
-                disabled
-                className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-600 cursor-not-allowed"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700">
-                Specialty
-              </label>
-              <input
-                type="text"
-                name="specialty"
-                value={formData.specialty}
-                onChange={handleChange}
-                disabled={!isEditing}
-                className={`mt-1 w-full rounded-lg border px-3 py-2 text-sm ${
-                  isEditing
-                    ? "border-blue-300 bg-white"
-                    : "border-slate-200 bg-slate-50"
-                } ${!isEditing ? "cursor-not-allowed" : "focus:border-blue-500 focus:outline-none"}`}
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-700">
-                Hospital / Clinic
-              </label>
-              <input
-                type="text"
-                name="hospital"
-                value={formData.hospital}
-                onChange={handleChange}
-                disabled={!isEditing}
-                className={`mt-1 w-full rounded-lg border px-3 py-2 text-sm ${
-                  isEditing
-                    ? "border-blue-300 bg-white"
-                    : "border-slate-200 bg-slate-50"
-                } ${!isEditing ? "cursor-not-allowed" : "focus:border-blue-500 focus:outline-none"}`}
-              />
-            </div>
-
-            <div className="md:col-span-2">
-              <label className="block text-xs font-semibold text-slate-700">
-                Phone Number
-              </label>
-              <input
-                type="tel"
-                name="phone"
-                value={formData.phone}
-                onChange={handleChange}
-                disabled={!isEditing}
-                className={`mt-1 w-full rounded-lg border px-3 py-2 text-sm ${
-                  isEditing
-                    ? "border-blue-300 bg-white"
-                    : "border-slate-200 bg-slate-50"
-                } ${!isEditing ? "cursor-not-allowed" : "focus:border-blue-500 focus:outline-none"}`}
-              />
-            </div>
-          </div>
-        </article>
-
-        {/* Patient Invitation Card */}
-        <article className="rounded-2xl border border-slate-200 bg-white p-3.5 md:col-span-2">
-          <h2 className="m-0 font-['Sora'] text-base font-bold text-slate-800">
-            Patient Invitation
-          </h2>
-          <p className="mt-1 text-xs text-slate-500">
-            Share this code with patients to link their profile
-          </p>
-
-          <div className="mt-4 space-y-3">
-            <div className="flex items-center gap-2 rounded-lg border border-slate-300 bg-slate-50 p-3">
-              <code className="flex-1 font-mono text-sm font-bold text-slate-800">
-                {inviteCode}
-              </code>
-              <button
-                type="button"
-                onClick={handleCopyCode}
-                className="rounded-lg bg-slate-200 p-2 text-slate-700 transition hover:bg-slate-300">
-                <Copy size={16} />
-              </button>
-              <button
-                type="button"
-                onClick={handleRegenerateCode}
-                className="rounded-lg bg-slate-200 p-2 text-slate-700 transition hover:bg-slate-300">
-                <RefreshCw size={16} />
-              </button>
-            </div>
-            {copiedCode && (
-              <p className="text-xs text-emerald-600">✓ Copied to clipboard</p>
-            )}
-            <p className="text-xs text-slate-500">
-              Generated on:{" "}
-              {new Date(doctor.created_at || "").toLocaleDateString()}
-            </p>
-          </div>
-        </article>
-
-        {/* Linked Patients Card */}
-        <article className="rounded-2xl border border-slate-200 bg-white p-3.5 md:col-span-2">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="m-0 font-['Sora'] text-base font-bold text-slate-800">
-                Linked Patients
-              </h2>
-              <p className="mt-1 text-xs text-slate-500">
-                Patients connected to your profile
-              </p>
-            </div>
-            <span className="rounded-full bg-blue-100 px-3 py-1 text-sm font-bold text-blue-700">
-              {patients.length}
-            </span>
-          </div>
-
-          <div className="mt-4">
-            {loadingPatients ? (
-              <div className="flex items-center justify-center py-8">
-                <div className="text-center">
-                  <div className="inline-flex h-8 w-8 animate-spin rounded-full border-2 border-slate-300 border-t-blue-600"></div>
-                  <p className="mt-2 text-sm text-slate-600">
-                    Loading patients...
-                  </p>
-                </div>
-              </div>
-            ) : patients.length > 0 ? (
-              <div className="space-y-2">
-                {patients.map((patient) => (
-                  <div
-                    key={patient.id}
-                    className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 p-3">
-                    <div>
-                      <p className="text-sm font-semibold text-slate-700">
-                        {patient.full_name}
-                      </p>
-                      <p className="text-xs text-slate-500">{patient.email}</p>
-                    </div>
-                    <span className="rounded-full bg-blue-100 px-2 py-1 text-[10px] font-bold text-blue-700">
-                      {patient.diabetes_type || "Unknown"}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="rounded-lg border border-slate-200 bg-slate-50 p-6 text-center">
-                <Users size={32} className="mx-auto text-slate-400" />
-                <p className="mt-2 text-sm text-slate-600">
-                  No patients linked yet
-                </p>
-                <p className="mt-1 text-xs text-slate-500">
-                  Share your invitation code with patients to connect
-                </p>
-              </div>
-            )}
-          </div>
-        </article>
-
-        {/* Account Information */}
-        <article className="rounded-2xl border border-slate-200 bg-white p-3.5">
-          <h2 className="m-0 text-sm font-bold text-slate-800">Account</h2>
-          <div className="mt-3 space-y-2">
-            <div>
-              <p className="text-[10px] font-semibold text-slate-500">ID</p>
-              <p className="text-sm text-slate-700 font-mono">#{doctor.id}</p>
-            </div>
-            {doctor.created_at && (
-              <div>
-                <p className="text-[10px] font-semibold text-slate-500">
-                  JOINED
-                </p>
-                <p className="text-sm text-slate-700">
-                  {new Date(doctor.created_at).toLocaleDateString()}
-                </p>
-              </div>
-            )}
-          </div>
-        </article>
-      </div>
-
-      {isEditing && (
-        <div className="fixed bottom-0 left-0 right-0 flex gap-2 border-t border-slate-200 bg-white p-4 md:relative md:border-t-0 md:bg-transparent md:p-0">
-          <button
-            type="button"
-            onClick={handleCancel}
-            disabled={isSaving}
-            className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50">
-            <X size={16} />
-            Cancel
-          </button>
-          <button
-            type="button"
-            onClick={handleSave}
-            disabled={isSaving}
-            className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:opacity-50">
-            <Check size={16} />
-            {isSaving ? "Saving..." : "Save Changes"}
-          </button>
-        </div>
-      )}
     </>
   );
 }
