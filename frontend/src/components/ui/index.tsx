@@ -8,10 +8,7 @@ import {
 } from "react";
 import { LoaderCircle } from "lucide-react";
 
-const cx = (...parts: Array<string | false | null | undefined>) =>
-  parts.filter(Boolean).join(" ");
-
-export { cx };
+import { cx } from "../../lib/cx";
 
 /* ---------- Button ---------- */
 

@@ -8,8 +8,8 @@ import {
   PageHeader,
   Panel,
   TextField,
-  cx,
 } from "../../components/ui";
+import { cx } from "../../lib/cx";
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
 

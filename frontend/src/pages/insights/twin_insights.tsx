@@ -320,10 +320,11 @@ function InsulinHistory() {
 
 function TimeInRangePanel() {
   const { readings, subjectId, status } = useGlucoseData();
+  const [mountedAt] = useState(Date.now);
   const week = useMemo(() => {
-    const from = Date.now() - 7 * 864e5;
+    const from = mountedAt - 7 * 864e5;
     return readings.filter((r) => r.at.getTime() >= from).map((r) => r.value);
-  }, [readings]);
+  }, [readings, mountedAt]);
   const tir = timeInRange(week);
 
   let body;

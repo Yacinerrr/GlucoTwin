@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "motion/react";
 import {
@@ -219,6 +219,7 @@ function hoursLabel(h: number) {
 function TrendPanel() {
   const { readings, latest, status, subjectId, canLog } = useGlucoseData();
   const forecast = useForecast(readings, subjectId, canLog);
+  const [mountedAt] = useState(Date.now);
 
   // Show the 24 hours up to the latest reading.
   const recent = useMemo(() => {
@@ -230,7 +231,7 @@ function TrendPanel() {
   if (status !== "ready" || !latest) return null;
 
   const points = forecast.kind === "ready" ? forecast.points : [];
-  const stale = Date.now() - latest.at.getTime() > 24 * 3.6e6;
+  const stale = mountedAt - latest.at.getTime() > 24 * 3.6e6;
 
   return (
     <Panel
@@ -357,7 +358,7 @@ interface RosterRow {
   latest: { value: number; at: Date } | null;
 }
 
-function PatientRoster() {
+function PatientRoster({ onOpen }: { onOpen: () => void }) {
   const { patients, isLoadingPatients, setCurrentPatient } = useCurrentPatient();
   const [rows, setRows] = useState<RosterRow[] | null>(null);
 
@@ -415,7 +416,10 @@ function PatientRoster() {
             <li key={patient.id}>
               <button
                 type="button"
-                onClick={() => setCurrentPatient(patient)}
+                onClick={() => {
+                  setCurrentPatient(patient);
+                  onOpen();
+                }}
                 className="grid w-full grid-cols-1 items-center gap-x-6 gap-y-2 rounded-control px-2 py-4 text-left transition-colors hover:bg-paper sm:grid-cols-[minmax(10rem,1fr)_7rem_minmax(8rem,1.4fr)]">
                 <span>
                   <span className="block font-medium text-ink">{patient.full_name}</span>
@@ -453,17 +457,28 @@ function PatientRoster() {
 
 export function DashboardPage() {
   const { user } = useAuth();
-  const { currentPatient, setCurrentPatient } = useCurrentPatient();
+  const { currentPatient } = useCurrentPatient();
   const isDoctor = user?.role === "doctor";
+  // Doctors start on the roster. The patient context auto-selects the first
+  // patient, so the page keeps its own roster/patient view instead of relying
+  // on an empty selection. Picking a patient in the top bar opens their view.
+  const [showRoster, setShowRoster] = useState(true);
+  const lastPatientId = useRef<number | undefined>(currentPatient?.id);
+  useEffect(() => {
+    const id = currentPatient?.id;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- follow the top-bar patient picker
+    if (lastPatientId.current !== undefined && id !== undefined && id !== lastPatientId.current) setShowRoster(false);
+    lastPatientId.current = id;
+  }, [currentPatient?.id]);
 
-  if (isDoctor && !currentPatient) {
+  if (isDoctor && (showRoster || !currentPatient)) {
     return (
       <>
         <PageHeader
           title={`${greeting()}, ${firstName(user?.full_name)}`}
           description="Patients outside the target range are listed first."
         />
-        <PatientRoster />
+        <PatientRoster onOpen={() => setShowRoster(false)} />
       </>
     );
   }
@@ -474,7 +489,7 @@ export function DashboardPage() {
         <div className="mb-6">
           <button
             type="button"
-            onClick={() => setCurrentPatient(null)}
+            onClick={() => setShowRoster(true)}
             className="-ml-2 inline-flex min-h-11 items-center gap-1 rounded-control px-2 text-sm text-ink-2 hover:bg-line hover:text-ink">
             <ChevronLeft size={16} aria-hidden /> All patients
           </button>

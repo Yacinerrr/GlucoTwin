@@ -78,7 +78,9 @@ export function GlucoseDataProvider({ children }: { children: ReactNode }) {
     }
   }, [user, subjectId, isPatient]);
 
+  // Load readings whenever the person (or selected patient) changes.
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- data fetch on mount
     refresh();
   }, [refresh]);
 
@@ -105,6 +107,8 @@ export function GlucoseDataProvider({ children }: { children: ReactNode }) {
   );
 }
 
+// Hook lives next to its provider, like the app's other contexts.
+// eslint-disable-next-line react-refresh/only-export-components
 export function useGlucoseData() {
   const ctx = useContext(GlucoseDataContext);
   if (!ctx) {

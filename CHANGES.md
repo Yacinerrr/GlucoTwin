@@ -91,3 +91,34 @@ README section "Testing without logging in".
 6. **Leftover debug code:** an `/insulin/debug/all-doses` endpoint and many `[DEBUG]` prints in the meal-scanner and insulin routes.
 7. **Harmless log noise:** passlib prints "error reading bcrypt version" with bcrypt 4.1.2. Login works.
 8. **Large binaries are still in git history** (the SAC checkpoints and `saved_models.zip`). Moving them doesn't shrink the repo, and removing them would mean rewriting history, which I didn't do.
+
+## Frontend redesign (branch `redesign`)
+
+The interface was rebuilt around the 70–180 mg/dL target range, and every
+number it shows now comes from the backend. Nothing in the backend, API,
+routes or authentication changed.
+
+**Removed because the numbers were invented:** the 145.5 mg/dL fallback
+reading, dashboard risk and KPI cards, the Twin Insights scores, ISF chart
+and "42,800 data points" banner, the meal page's carbs, macros, safety grade
+and recent logs, the Ramadan countdown and "reduce basal by 15%" advice,
+the fake doctor-profile save and the login testimonial. Old components are
+in `_archive/frontend-legacy/`.
+
+**Added, using endpoints that already existed:** a Log reading dialog
+(`POST /glucose/log`), the model 1 forecast on the dashboard once 48
+readings exist (`POST /glucose/predict/glucose`), a doctor patient roster,
+time in range from real readings, a link-to-doctor form
+(`/auth/patient/link-doctor`), carbs entered by hand on the meal page and
+passed to the dose suggestion, and Ramadan fasting times stored in the
+browser.
+
+**Design system:** IBM Plex Sans (self-hosted), tokens in `src/index.css`,
+shared components in `src/components/ui`, the range band in
+`src/components/glucose/RangeBand.tsx`. Motion (`motion` package) is used
+only for state changes; reduced-motion settings are respected.
+
+**Other:** pages load on demand (React.lazy); server times without a
+timezone are read as UTC; mobile bottom tab bar; labelled fields and 44px
+tap targets throughout. Lint went from 17 errors to 6; the 6 left are in
+`Authcontext.tsx` and `CurrentPatientContext.tsx`, which were not changed.

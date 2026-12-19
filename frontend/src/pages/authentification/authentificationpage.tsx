@@ -9,8 +9,8 @@ import {
   Notice,
   SelectField,
   TextField,
-  cx,
 } from "../../components/ui";
+import { cx } from "../../lib/cx";
 
 type UserRole = "doctor" | "patient";
 
